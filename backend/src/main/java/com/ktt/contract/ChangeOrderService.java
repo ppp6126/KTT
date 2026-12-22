@@ -2,6 +2,7 @@ package com.ktt.contract;
 
 import com.ktt.approval.Approval;
 import com.ktt.audit.AuditService;
+import com.ktt.audit.SelfApproval;
 import com.ktt.common.ApiException;
 import com.ktt.common.Money;
 import com.ktt.common.UserNames;
@@ -137,7 +138,8 @@ public class ChangeOrderService {
         }
         Approval a = Approval.latestFor("change_order", v.id);
         UUID requester = a == null ? v.createdBy : a.requestedBy;
-        if (requester != null && requester.equals(currentUser.id()) && !currentUser.isOwnerRole()) {
+        boolean self = requester != null && requester.equals(currentUser.id());
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติคำขอของตัวเองไม่ได้");
         }
         v.status = approve ? "approved" : "rejected";
@@ -177,7 +179,7 @@ public class ChangeOrderService {
                     v.decisionComment, "/change-orders/" + v.id, "change_order", v.id);
         }
         audit.log("change_order", v.id, approve ? AuditService.ACTION_APPROVE : AuditService.ACTION_REJECT, null,
-                Map.of("comment", v.decisionComment == null ? "" : v.decisionComment));
+                SelfApproval.mark(Map.of("comment", v.decisionComment == null ? "" : v.decisionComment), self && approve));
         return toDto(v);
     }
 

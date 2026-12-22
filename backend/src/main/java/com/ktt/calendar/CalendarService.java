@@ -157,15 +157,21 @@ public class CalendarService {
         if (want(src, "permit") && (currentUser.can(Perm.PERMIT_READ) || currentUser.can(Perm.PERMIT_WRITE))) {
             rows("""
                     select 'pm:' || x.id, 'permit_expiry', 'หมดอายุ: ' || x.name, x.number, x.expiry_date, '/permits', null, null
-                    from permits x where x.deleted_at is null and x.status in ('active', 'renewing') and x.expiry_date between :f and :t""",
-                    from, to, false, out, "permit");
+                    from permits x where x.deleted_at is null and x.status in ('active', 'renewing') and x.expiry_date between :f and :t"""
+                    + (currentUser.can(Perm.PROJECT_READ_ALL) ? "" : " and (x.project_id is null or x.project_id in (:vis))"),
+                    from, to, true, out, "permit");
         }
         if (want(src, "service") && (currentUser.can(Perm.SERVICE_READ) || currentUser.can(Perm.SERVICE_WRITE))) {
-            @SuppressWarnings("unchecked")
-            List<Object[]> r = em.createNativeQuery("""
+            Query sq = em.createNativeQuery("""
                     select t.id, t.doc_no, t.title, c.name, t.appointment_at from service_tickets t join customers c on c.id = t.customer_id
-                    where t.deleted_at is null and t.status in ('open', 'scheduled', 'in_progress') and t.appointment_at >= :fi and t.appointment_at < :ti""")
-                    .setParameter("fi", fromI).setParameter("ti", toI).getResultList();
+                    where t.deleted_at is null and t.status in ('open', 'scheduled', 'in_progress') and t.appointment_at >= :fi and t.appointment_at < :ti"""
+                    + (currentUser.can(Perm.PROJECT_READ_ALL) ? "" : " and (t.project_id is null or t.project_id in (:vis))"))
+                    .setParameter("fi", fromI).setParameter("ti", toI);
+            if (!currentUser.can(Perm.PROJECT_READ_ALL)) {
+                sq.setParameter("vis", projects.visibleProjectIds());
+            }
+            @SuppressWarnings("unchecked")
+            List<Object[]> r = sq.getResultList();
             for (Object[] x : r) {
                 Instant at = SqlValues.instant(x[4]);
                 out.add(new Item("sr:" + x[0], "service", "service_visit", "นัดซ่อม " + x[1] + ": " + x[2], (String) x[3],

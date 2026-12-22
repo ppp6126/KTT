@@ -11,6 +11,7 @@ import com.ktt.permit.PermitDtos.PermitDto;
 import com.ktt.permit.PermitDtos.RenewRequest;
 import com.ktt.permit.PermitDtos.SaveRequest;
 import com.ktt.project.Project;
+import com.ktt.project.ProjectService;
 import com.ktt.security.CurrentUser;
 import com.ktt.security.Perm;
 import io.quarkus.panache.common.Parameters;
@@ -39,6 +40,9 @@ public class PermitService {
 
     @Inject
     NotificationService notifications;
+
+    @Inject
+    ProjectService projects;
 
     private void requireRead() {
         currentUser.requireAny("คุณไม่มีสิทธิ์ดูใบอนุญาต", Perm.PERMIT_READ, Perm.PERMIT_WRITE);
@@ -73,6 +77,8 @@ public class PermitService {
             w.append(" and (lower(name) like :q or lower(number) like :q or lower(issuer) like :q)");
             p.and("q", "%" + q.trim().toLowerCase() + "%");
         }
+        // เอกสารของโครงการแสดงเฉพาะโครงการที่ผู้ใช้เห็น ส่วนเอกสารของบริษัท (ไม่ผูกโครงการ) เห็นตามสิทธิ์ permit.read (M6)
+        projects.scopeOrUnassigned(w, p, "projectId");
         w.append(" order by expiryDate asc nulls last, name");
         List<Permit> rows = Permit.list(w.toString(), p);
         LocalDate today = DocNumberService.today();
@@ -90,7 +96,7 @@ public class PermitService {
 
     private Permit find(UUID id) {
         Permit p = id == null ? null : Permit.findById(id);
-        if (p == null) {
+        if (p == null || !projects.canSeeProject(p.projectId)) {
             throw ApiException.notFound("ไม่พบเอกสาร");
         }
         return p;
@@ -103,7 +109,7 @@ public class PermitService {
         if (id != null && !Set.of("active", "renewing").contains(p.status)) {
             throw ApiException.conflict("not_editable", "เอกสารที่ต่ออายุหรือยกเลิกแล้วแก้ไขไม่ได้");
         }
-        if (req.projectId() != null && Project.findById(req.projectId()) == null) {
+        if (req.projectId() != null && (Project.findById(req.projectId()) == null || !projects.canSeeProject(req.projectId()))) {
             throw ApiException.badRequest("invalid_project", "ไม่พบโครงการ");
         }
         DateRanges.requireNotBefore(req.issueDate(), req.expiryDate(), "invalid_dates", "วันหมดอายุต้องไม่ก่อนวันออกเอกสาร");

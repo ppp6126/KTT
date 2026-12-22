@@ -88,6 +88,9 @@ public class PermitResource {
         @Inject
         CurrentUser currentUser;
 
+        @Inject
+        com.ktt.project.ProjectService projects;
+
         @Override
         public String ownerType() {
             return "permit";
@@ -96,7 +99,9 @@ public class PermitResource {
         @Override
         public void check(UUID ownerId, boolean write) {
             currentUser.requireAny("คุณไม่มีสิทธิ์ดูเอกสารนี้", write ? Perm.PERMIT_WRITE : Perm.PERMIT_READ, Perm.PERMIT_WRITE);
-            if (Permit.findById(ownerId) == null) {
+            Permit p = Permit.findById(ownerId);
+            // ไฟล์แนบของใบอนุญาตที่ผูกโครงการ ต้องเห็นโครงการนั้น (M6)
+            if (p == null || !projects.canSeeProject(p.projectId)) {
                 throw ApiException.notFound("ไม่พบเอกสาร");
             }
         }

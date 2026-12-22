@@ -334,6 +334,15 @@ public class SalesDocService {
             if (creditRef == null || "void".equals(creditRef.status)) {
                 throw ApiException.conflict("invalid_ref", "ใบกำกับภาษีที่อ้างอิงถูกยกเลิกแล้ว");
             }
+            // ตรวจยอดลดหนี้สะสมซ้ำตอนออก (L12): ใบลดหนี้ที่ออกแล้วของเอกสารเดียวกัน + ใบนี้ ต้องไม่เกินมูลค่าเดิม
+            BigDecimal issuedCredits = em.createQuery("""
+                            select coalesce(sum(x.taxableAmount), 0) from SalesDoc x
+                            where x.refDocId = ?1 and x.docType = 'credit_note' and x.status not in ('draft', 'void') and x.id <> ?2
+                            """, BigDecimal.class).setParameter(1, creditRef.id).setParameter(2, d.id).getSingleResult();
+            if (FinanceCalculator.creditExceeds(creditRef.taxableAmount, issuedCredits, d.taxableAmount)) {
+                throw ApiException.conflict("credit_exceeds_original", "ยอดลดหนี้รวมเกินมูลค่าของเอกสารอ้างอิง (ลดหนี้ไปแล้ว "
+                        + Money.round2(issuedCredits).toPlainString() + " บาท) กรุณายกเลิกฉบับร่างนี้แล้วสร้างใหม่");
+            }
         }
         d.docNo = nextNo(d.docType, d.docDate);
         if (creditRef != null && SalesDoc.INVOICES.contains(creditRef.docType)
@@ -496,6 +505,8 @@ public class SalesDocService {
     @Transactional
     public SalesDocDto createCreditNote(CreditNoteRequest req) {
         currentUser.requireAny("คุณไม่มีสิทธิ์ออกใบลดหนี้", Perm.FINANCE_VOID);
+        // ล็อกเอกสารอ้างอิงก่อนคำนวณยอดลดหนี้สะสม: สร้างใบลดหนี้พร้อมกันจะคำนวณทีละใบ (L12)
+        lock(req.refDocId());
         SalesDoc ref = requireVisible(req.refDocId());
         if (!SalesDoc.TAX_DOCS.contains(ref.docType) || ref.isDraft() || "void".equals(ref.status)) {
             throw ApiException.badRequest("invalid_ref", "ใบลดหนี้ต้องอ้างอิงใบกำกับภาษีที่ออกแล้ว");

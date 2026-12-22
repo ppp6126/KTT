@@ -129,7 +129,7 @@ export class Shell {
 
   readonly nav = computed(() => {
     const perms = this.auth.permissions();
-    return NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || (Array.isArray(i.perm) ? i.perm.some((x) => perms.has(x)) : perms.has(i.perm)) || (i.perm === Perm.LEAD_READ && perms.has(Perm.LEAD_READ_ALL)) || (i.perm === Perm.PROJECT_READ && perms.has(Perm.PROJECT_READ_ALL)) || (i.perm === Perm.CONTRACT_READ && perms.has(Perm.FINANCE_READ)) || (i.perm === Perm.QUOTATION_APPROVE && perms.has(Perm.CONTRACT_APPROVE))) })).filter(
+    return NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.link !== '/admin/backup' || perms.has(Perm.COST_VIEW)).filter((i) => !i.perm || (Array.isArray(i.perm) ? i.perm.some((x) => perms.has(x)) : perms.has(i.perm)) || (i.perm === Perm.LEAD_READ && perms.has(Perm.LEAD_READ_ALL)) || (i.perm === Perm.PROJECT_READ && perms.has(Perm.PROJECT_READ_ALL)) || (i.perm === Perm.CONTRACT_READ && perms.has(Perm.FINANCE_READ)) || (i.perm === Perm.QUOTATION_APPROVE && perms.has(Perm.CONTRACT_APPROVE))) })).filter(
       (g) => g.items.length > 0,
     );
   });

@@ -101,7 +101,9 @@ public class AftercareService {
     public List<WarrantyRow> warranties(String state) {
         requireRead();
         int def = settings.getInt("service.default_warranty_months", 12);
-        List<Object[]> rows = em.createNativeQuery("""
+        boolean all = currentUser.can(Perm.PROJECT_READ_ALL);
+        boolean cost = currentUser.canViewCost();
+        var query = em.createNativeQuery("""
                 select p.id, p.code, p.name, c.name, p.actual_end, k.warranty_months, p.warranty_until,
                        (select count(*) from service_tickets t where t.project_id = p.id and t.deleted_at is null and t.status in ('open', 'scheduled', 'in_progress')),
                        (select count(*) from service_tickets t where t.project_id = p.id and t.deleted_at is null),
@@ -110,7 +112,11 @@ public class AftercareService {
                 join customers c on c.id = p.customer_id
                 left join lateral (select warranty_months from contracts where project_id = p.id and deleted_at is null order by created_at desc limit 1) k on true
                 where p.deleted_at is null and (p.status = 'completed' or p.actual_end is not null or p.warranty_until is not null)
-                order by p.actual_end desc nulls last""").getResultList();
+                """ + (all ? "" : " and p.id in (:vis)") + " order by p.actual_end desc nulls last");
+        if (!all) {
+            query.setParameter("vis", projects.visibleProjectIds());
+        }
+        List<Object[]> rows = query.getResultList();
         LocalDate today = DocNumberService.today();
         List<WarrantyRow> out = new ArrayList<>();
         for (Object[] r : rows) {
@@ -124,7 +130,7 @@ public class AftercareService {
             }
             out.add(new WarrantyRow(SqlValues.uuid(r[0]), (String) r[1], (String) r[2], (String) r[3], handover, months, end,
                     override != null, st, end == null ? null : ChronoUnit.DAYS.between(today, end), SqlValues.count(r[7]),
-                    SqlValues.count(r[8]), SqlValues.decimal0(r[9])));
+                    SqlValues.count(r[8]), cost ? SqlValues.decimal0(r[9]) : null));
         }
         return out;
     }
@@ -132,10 +138,8 @@ public class AftercareService {
     @Transactional
     public void setWarrantyUntil(UUID projectId, LocalDate until) {
         requireWrite();
-        Project p = Project.findById(projectId);
-        if (p == null) {
-            throw ApiException.notFound("ไม่พบโครงการ");
-        }
+        // ต้องเห็นโครงการ (M6): ขยายรับประกันโครงการอื่นไม่ได้
+        Project p = projects.requireVisible(projectId);
         LocalDate before = p.warrantyUntil;
         p.warrantyUntil = until;
         audit.log("project", p.id, AuditService.ACTION_UPDATE, Map.of("warrantyUntil", String.valueOf(before)), Map.of("warrantyUntil", String.valueOf(until)));
@@ -162,6 +166,7 @@ public class AftercareService {
             w.append(" and (lower(docNo) like :q or lower(title) like :q or lower(reporterName) like :q or customerId in (select c.id from Customer c where lower(c.name) like :q))");
             p.and("q", "%" + q.trim().toLowerCase() + "%");
         }
+        projects.scopeOrUnassigned(w, p, "projectId");
         var query = ServiceTicket.<ServiceTicket>find(w + " order by case priority when 'urgent' then 0 when 'high' then 1 else 2 end, reportedAt desc", p);
         long total = query.count();
         List<ServiceTicket> rows = query.page(page, size).list();
@@ -186,7 +191,7 @@ public class AftercareService {
 
     private ServiceTicket find(UUID id) {
         ServiceTicket t = id == null ? null : ServiceTicket.findById(id);
-        if (t == null) {
+        if (t == null || !projects.canSeeProject(t.projectId)) {
             throw ApiException.notFound("ไม่พบงานแจ้งซ่อม");
         }
         return t;
@@ -235,7 +240,7 @@ public class AftercareService {
         UUID customerId = req.customerId();
         if (req.projectId() != null) {
             Project p = Project.findById(req.projectId());
-            if (p == null) {
+            if (p == null || !projects.canSeeProject(p.id)) {
                 throw ApiException.badRequest("invalid_project", "ไม่พบโครงการ");
             }
             customerId = p.customerId;
@@ -303,8 +308,10 @@ public class AftercareService {
             throw ApiException.conflict("invalid_status", "งานนี้ไม่ได้อยู่ระหว่างดำเนินการ");
         }
         t.resolution = req.resolution().trim();
-        t.laborCost = Money.round2(req.laborCost());
-        t.materialCost = Money.round2(req.materialCost());
+        // ผู้ไม่มี cost.view มองไม่เห็นต้นทุนเดิม (หน้าจอส่ง 0) จึงไม่ให้เขียนทับต้นทุนที่บันทึกไว้แล้วของงานที่เปิดใหม่
+        boolean keepCost = !currentUser.canViewCost();
+        t.laborCost = keepCost && hasValue(t.laborCost) ? t.laborCost : Money.round2(req.laborCost());
+        t.materialCost = keepCost && hasValue(t.materialCost) ? t.materialCost : Money.round2(req.materialCost());
         t.chargeAmount = t.inWarranty ? BigDecimal.ZERO : Money.round2(req.chargeAmount());
         t.status = "resolved";
         t.resolvedAt = Instant.now();
@@ -382,7 +389,8 @@ public class AftercareService {
     @Transactional
     public TicketStats stats() {
         requireRead();
-        Object[] r = (Object[]) em.createNativeQuery("""
+        boolean all = currentUser.can(Perm.PROJECT_READ_ALL);
+        var query = em.createNativeQuery("""
                 select count(*) filter (where status = 'open'),
                        count(*) filter (where status = 'scheduled'),
                        count(*) filter (where status = 'in_progress'),
@@ -390,9 +398,13 @@ public class AftercareService {
                        count(*) filter (where status in ('open', 'scheduled') and appointment_at < now()),
                        round(avg(extract(epoch from resolved_at - reported_at) / 86400) filter (where resolved_at is not null and resolved_at > now() - interval '180 days')::numeric, 1),
                        coalesce(sum(labor_cost + material_cost) filter (where in_warranty and coalesce(resolved_at, reported_at) >= date_trunc('year', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'), 0)
-                from service_tickets where deleted_at is null""").getSingleResult();
+                from service_tickets where deleted_at is null""" + (all ? "" : " and (project_id is null or project_id in (:vis))"));
+        if (!all) {
+            query.setParameter("vis", projects.visibleProjectIds());
+        }
+        Object[] r = (Object[]) query.getSingleResult();
         return new TicketStats(SqlValues.count(r[0]), SqlValues.count(r[1]), SqlValues.count(r[2]), SqlValues.count(r[3]),
-                SqlValues.count(r[4]), SqlValues.decimal(r[5]), SqlValues.decimal0(r[6]));
+                SqlValues.count(r[4]), SqlValues.decimal(r[5]), currentUser.canViewCost() ? SqlValues.decimal0(r[6]) : null);
     }
 
     private void log(ServiceTicket t, String status, String note) {
@@ -403,6 +415,8 @@ public class AftercareService {
 
     @SuppressWarnings("unchecked")
     private TicketDto toDto(ServiceTicket t) {
+        // ต้นทุนงานซ่อมส่งเฉพาะผู้มี cost.view (L5)
+        boolean cost = currentUser.canViewCost();
         Customer c = Customer.findById(t.customerId);
         Project p = t.projectId == null ? null : Project.findById(t.projectId);
         List<Object[]> logs = em.createNativeQuery("""
@@ -422,7 +436,7 @@ public class AftercareService {
                 c == null ? null : c.name, c == null ? null : c.phone, t.title, t.description, t.category, t.priority, t.channel,
                 t.reporterName, t.reporterPhone, t.siteAddress, t.reportedAt, t.inWarranty, p == null ? null : warrantyEnd(p),
                 t.status, t.assigneeId, names.get(t.assigneeId), t.appointmentAt, t.resolvedAt, t.closedAt, t.resolution,
-                t.laborCost, t.materialCost, t.chargeAmount, tl, surveys, names.get(t.createdBy), t.createdAt);
+                cost ? t.laborCost : null, cost ? t.materialCost : null, t.chargeAmount, tl, surveys, names.get(t.createdBy), t.createdAt);
     }
 
     // ================================================================= surveys
@@ -444,6 +458,7 @@ public class AftercareService {
             w.append(" and surveyDate <= :to");
             p.and("to", to);
         }
+        projects.scopeOrUnassigned(w, p, "projectId");
         return toSurveyDtos(Survey.list(w + " order by surveyDate desc, createdAt desc", p));
     }
 
@@ -460,7 +475,7 @@ public class AftercareService {
         }
         if (req.projectId() != null) {
             Project p = Project.findById(req.projectId());
-            if (p == null) {
+            if (p == null || !projects.canSeeProject(p.id)) {
                 throw ApiException.badRequest("invalid_project", "ไม่พบโครงการ");
             }
             s.projectId = p.id;
@@ -498,7 +513,7 @@ public class AftercareService {
     public void deleteSurvey(UUID id) {
         requireWrite();
         Survey s = Survey.findById(id);
-        if (s == null) {
+        if (s == null || !projects.canSeeProject(s.projectId)) {
             throw ApiException.notFound("ไม่พบแบบสอบถาม");
         }
         s.softDelete();
@@ -508,7 +523,10 @@ public class AftercareService {
     @Transactional
     public SurveySummary summary(LocalDate from, LocalDate to) {
         requireRead();
-        List<Survey> rows = Survey.list("surveyDate >= ?1 and surveyDate <= ?2", from, to);
+        StringBuilder w = new StringBuilder("surveyDate >= :from and surveyDate <= :to");
+        Parameters params = Parameters.with("from", from).and("to", to);
+        projects.scopeOrUnassigned(w, params, "projectId");
+        List<Survey> rows = Survey.list(w.toString(), params);
         Map<UUID, List<Survey>> byProject = new LinkedHashMap<>();
         rows.stream().filter(s -> s.projectId != null).forEach(s -> byProject.computeIfAbsent(s.projectId, k -> new ArrayList<>()).add(s));
         Map<UUID, Project> pmap = new HashMap<>();
@@ -567,5 +585,9 @@ public class AftercareService {
             Customer.<Customer>list("id in ?1", list).forEach(c -> out.put(c.id, c.name));
         }
         return out;
+    }
+
+    private static boolean hasValue(BigDecimal v) {
+        return v != null && v.signum() != 0;
     }
 }

@@ -4,7 +4,6 @@ import com.ktt.audit.AuditService;
 import com.ktt.auth.AuthDtos.MfaSetupResponse;
 import com.ktt.common.ApiException;
 import com.ktt.common.Tokens;
-import com.ktt.settings.AppSettings;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -40,7 +39,7 @@ public class MfaService {
     AuditService audit;
 
     @Inject
-    AppSettings settings;
+    TokenService tokens;
 
     @ConfigProperty(name = "ktt.app.name")
     String appName;
@@ -87,7 +86,7 @@ public class MfaService {
         if (!user.mfaEnabled) {
             return;
         }
-        if (settings.mfaRequiredRoles().contains(user.role.code)) {
+        if (tokens.mfaRequired(user)) {
             throw ApiException.forbidden("mfa_required_by_role", "บทบาทของคุณต้องใช้การยืนยันตัวตน 2 ขั้นตอน ปิดไม่ได้");
         }
         if (!hasher.verify(password, user.passwordHash)) {
@@ -151,8 +150,8 @@ public class MfaService {
         if (rc == null) {
             return false;
         }
-        rc.usedAt = java.time.Instant.now();
-        return true;
+        // ใช้ได้ครั้งเดียวแม้ส่งพร้อมกันหลายคำขอ (L11): อัปเดตแบบมีเงื่อนไขแล้วต้องได้ 1 แถวพอดี
+        return MfaRecoveryCode.update("usedAt = ?1 where id = ?2 and usedAt is null", java.time.Instant.now(), rc.id) == 1;
     }
 
     private List<String> replaceRecoveryCodes(User user) {

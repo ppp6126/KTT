@@ -94,8 +94,10 @@
                   <td class="small">{{ p.paidDate | thDate }}</td>
                   <td class="nowrap">
                     <button mat-button (click)="expanded.set(expanded() === p.id ? null : p.id)">{{ expanded() === p.id ? 'ซ่อน' : 'รายชื่อ' }}</button>
-                    @if (canWrite && p.status === 'draft') {
+                    @if (canPay && p.status === 'draft') {
                       <button mat-button (click)="pay(p)">จ่ายแล้ว</button>
+                    }
+                    @if (canWrite && p.status === 'draft') {
                       <button mat-button (click)="voidWage(p)">ยกเลิก</button>
                     }
                   </td>

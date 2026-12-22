@@ -119,8 +119,13 @@ public class DashboardService {
             var cf = reports.cashFlow(4);
             cash4 = cf.rows().isEmpty() ? BigDecimal.ZERO : cf.rows().get(cf.rows().size() - 1).cumulative();
         }
-        Kpis kpis = new Kpis(billedMtd, Money.round2(billedYtd), recMtd, Money.round2(recYtd), costMtd, Money.round2(costYtd),
-                pct(billedYtd.subtract(costYtd), billedYtd), Money.round2(SqlValues.decimal0(ar[0])), Money.round2(SqlValues.decimal0(ar[1])),
+        // ไม่มี cost.view → ไม่ส่งต้นทุนและกำไรขั้นต้นเลย (M4, auth-design §1)
+        boolean cost = currentUser.canViewCost();
+        if (!cost) {
+            months = months.stream().map(x -> new Month(x.month(), x.billed(), x.received(), null)).toList();
+        }
+        Kpis kpis = new Kpis(billedMtd, Money.round2(billedYtd), recMtd, Money.round2(recYtd), cost ? costMtd : null,
+                cost ? Money.round2(costYtd) : null, cost ? pct(billedYtd.subtract(costYtd), billedYtd) : null, Money.round2(SqlValues.decimal0(ar[0])), Money.round2(SqlValues.decimal0(ar[1])),
                 Money.round2(SqlValues.decimal0(ap[0])), Money.round2(SqlValues.decimal0(ap[1])), Money.round2(backlog), cash4);
         return new Dashboard(today, kpis, months, pipeline(today), health(), alerts(today, SqlValues.count(ar[2]), SqlValues.count(ap[2])),
                 satisfaction(today));

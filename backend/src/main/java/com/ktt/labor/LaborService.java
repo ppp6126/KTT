@@ -198,8 +198,14 @@ public class LaborService {
     @Transactional
     public List<WagePaymentDto> payments() {
         requireRead();
+        List<UUID> visible = visibleScope();
+        var q = em.createNativeQuery("select w.id from wage_payments w where " + (visible == null ? "1 = 1" : VISIBLE_PAYMENT)
+                + " order by w.period_to desc, w.created_at desc limit 200");
+        if (visible != null) {
+            q.setParameter("visible", visible).setParameter("me", currentUser.id());
+        }
         @SuppressWarnings("unchecked")
-        List<Object> ids = em.createNativeQuery("select id from wage_payments order by period_to desc, created_at desc limit 200").getResultList();
+        List<Object> ids = q.getResultList();
         return ids.stream().map(i -> toDto(SqlValues.uuid(i))).toList();
     }
 
@@ -210,18 +216,16 @@ public class LaborService {
         if (projectId != null) {
             projects.requireVisible(projectId);
         }
-        List<WageLine> lines = lines(null, from, to, projectId);
-        if (lines.isEmpty()) {
+        if (lines(null, from, to, projectId).isEmpty()) {
             throw ApiException.badRequest("nothing_to_pay", "ไม่มีค่าแรงค้างจ่ายในช่วงนี้");
         }
-        BigDecimal total = lines.stream().map(WageLine::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         String docNo = docNumbers.next(projects.prefix("wage_payment", "WG"), to);
         UUID id = UUID.randomUUID();
         em.createNativeQuery("""
                         insert into wage_payments (id, doc_no, period_from, period_to, project_id, total, notes, created_by)
-                        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)""")
+                        values (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7)""")
                 .setParameter(1, id).setParameter(2, docNo).setParameter(3, from).setParameter(4, to).setParameter(5, projectId)
-                .setParameter(6, Money.round2(total)).setParameter(7, UserNames.blankToNull(notes)).setParameter(8, currentUser.id())
+                .setParameter(6, UserNames.blankToNull(notes)).setParameter(7, currentUser.id())
                 .executeUpdate();
         List<UUID> visible = projectId == null ? visibleScope() : null;
         var upd = em.createNativeQuery("""
@@ -231,16 +235,22 @@ public class LaborService {
         if (visible != null) {
             upd.setParameter(5, visible);
         }
-        upd.executeUpdate();
+        // ผูกวันทำงานก่อนแล้วจึงคิดยอดจากแถวที่ผูกได้จริง (M8): คำขอพร้อมกันที่ช่วงวันซ้อนกัน แถวจะถูกผูกกับใบเดียวเท่านั้น
+        if (upd.executeUpdate() == 0) {
+            throw ApiException.badRequest("nothing_to_pay", "ไม่มีค่าแรงค้างจ่ายในช่วงนี้");
+        }
+        BigDecimal total = Money.round2(lines(id, null, null, null).stream().map(WageLine::amount).reduce(BigDecimal.ZERO, BigDecimal::add));
+        em.createNativeQuery("update wage_payments set total = ?2 where id = ?1").setParameter(1, id).setParameter(2, total).executeUpdate();
         audit.log("wage_payment", id, AuditService.ACTION_CREATE, null, Map.of("docNo", docNo, "total", total));
         return toDto(id);
     }
 
     @Transactional
     public WagePaymentDto pay(UUID id, LocalDate paidDate) {
-        requireWrite();
-        int n = em.createNativeQuery("update wage_payments set status = 'paid', paid_date = ?2 where id = ?1 and status = 'draft'")
-                .setParameter(1, id).setParameter(2, paidDate).executeUpdate();
+        currentUser.requireAny("คุณไม่มีสิทธิ์ทำจ่ายค่าแรง", Perm.LABOR_PAY);
+        String status = lockVisiblePayment(id);
+        int n = "draft".equals(status) ? em.createNativeQuery("update wage_payments set status = 'paid', paid_date = ?2 where id = ?1 and status = 'draft'")
+                .setParameter(1, id).setParameter(2, paidDate).executeUpdate() : 0;
         if (n == 0) {
             throw ApiException.conflict("invalid_status", "จ่ายได้เฉพาะรายการที่ยังไม่จ่าย");
         }
@@ -251,7 +261,12 @@ public class LaborService {
     @Transactional
     public WagePaymentDto voidPayment(UUID id) {
         requireWrite();
-        int n = em.createNativeQuery("update wage_payments set status = 'void' where id = ?1 and status <> 'void'").setParameter(1, id).executeUpdate();
+        String status = lockVisiblePayment(id);
+        if ("paid".equals(status)) {
+            // ยกเลิกใบที่จ่ายแล้วจะปลดวันทำงานกลับเป็นค้างจ่าย ทำให้จ่ายซ้ำได้ (H2)
+            throw ApiException.conflict("already_paid", "ใบจ่ายค่าแรงที่จ่ายแล้วยกเลิกไม่ได้");
+        }
+        int n = em.createNativeQuery("update wage_payments set status = 'void' where id = ?1 and status = 'draft'").setParameter(1, id).executeUpdate();
         if (n == 0) {
             throw ApiException.notFound("ไม่พบรายการ");
         }
@@ -261,6 +276,39 @@ public class LaborService {
     }
 
     // ================================================================= internals
+
+    /**
+     * เงื่อนไข SQL (alias w = wage_payments) ใบจ่ายที่ผู้ใช้ที่ไม่มี project.read_all เห็น: ใบของโครงการที่ตนเห็น
+     * หรือใบรวมหลายโครงการที่ตนสร้าง หรือที่วันทำงานทุกแถวอยู่ในโครงการที่ตนเห็น
+     */
+    private static final String VISIBLE_PAYMENT = """
+            (w.project_id in (:visible) or (w.project_id is null and (w.created_by = :me
+              or (exists (select 1 from timesheets t where t.wage_payment_id = w.id)
+                  and not exists (select 1 from timesheets t where t.wage_payment_id = w.id and t.project_id not in (:visible))))))""";
+
+    /** ล็อกแถวใบจ่าย (SELECT ... FOR UPDATE) และตรวจว่าผู้ใช้เห็นใบนี้ คืนสถานะปัจจุบัน; ไม่พบหรือไม่เห็น → 404 */
+    private String lockVisiblePayment(UUID id) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = em.createNativeQuery("select status, project_id from wage_payments where id = ?1 for update")
+                .setParameter(1, id).getResultList();
+        if (rows.isEmpty()) {
+            throw ApiException.notFound("ไม่พบรายการ");
+        }
+        UUID projectId = SqlValues.uuid(rows.get(0)[1]);
+        if (projectId != null) {
+            projects.requireVisible(projectId);
+        } else {
+            List<UUID> visible = visibleScope();
+            if (visible != null) {
+                Number n = (Number) em.createNativeQuery("select count(*) from wage_payments w where w.id = :id and " + VISIBLE_PAYMENT)
+                        .setParameter("id", id).setParameter("visible", visible).setParameter("me", currentUser.id()).getSingleResult();
+                if (n.longValue() == 0) {
+                    throw ApiException.notFound("ไม่พบรายการ");
+                }
+            }
+        }
+        return (String) rows.get(0)[0];
+    }
 
     private List<WageLine> lines(UUID paymentId, LocalDate from, LocalDate to, UUID projectId) {
         String where = paymentId != null ? "t.wage_payment_id = :pay"

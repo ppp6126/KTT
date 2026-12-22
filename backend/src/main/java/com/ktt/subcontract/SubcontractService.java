@@ -3,6 +3,7 @@ package com.ktt.subcontract;
 import com.ktt.ap.ApBill;
 import com.ktt.ap.ApService;
 import com.ktt.audit.AuditService;
+import com.ktt.audit.SelfApproval;
 import com.ktt.common.ApiException;
 import com.ktt.common.Money;
 import com.ktt.common.SqlValues;
@@ -21,6 +22,7 @@ import com.ktt.subcontract.SubcontractDtos.SaveRequest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
@@ -104,6 +106,18 @@ public class SubcontractService {
         }
         if (!WHT.contains(req.whtPct().intValue()) || req.whtPct().compareTo(BigDecimal.valueOf(req.whtPct().intValue())) != 0) {
             throw ApiException.badRequest("invalid_wht", "หัก ณ ที่จ่ายต้องเป็น 0, 1, 2, 3 หรือ 5%");
+        }
+        if (s.id != null && !"draft".equals(s.status)) {
+            // เริ่มสัญญาแล้ว: แก้ได้เฉพาะรายละเอียดที่ไม่กระทบเงิน (ชื่องาน ขอบเขต วันที่ หมายเหตุ) (M9)
+            List<String> changed = SubcontractLock.changedFields(
+                    new SubcontractLock.Terms(s.projectId, s.supplierId, s.amount, s.vatPct, s.retentionPct, s.whtPct),
+                    new SubcontractLock.Terms(req.projectId(), sup.id, Money.round2(req.amount()),
+                            req.vatEnabled() ? new BigDecimal("7.00") : BigDecimal.ZERO, req.retentionPct(), req.whtPct()));
+            if (!changed.isEmpty()) {
+                throw new ApiException(409, "contract_locked",
+                        "สัญญาที่เริ่มแล้วแก้มูลค่า ผู้รับเหมา โครงการ VAT อัตราหักประกัน หรือหัก ณ ที่จ่ายไม่ได้",
+                        Map.of("fields", changed));
+            }
         }
         if (s.id != null && req.amount().compareTo(claimed(s.id)) < 0) {
             throw ApiException.badRequest("below_claimed", "มูลค่าสัญญาน้อยกว่ายอดที่เบิกไปแล้ว");
@@ -194,7 +208,8 @@ public class SubcontractService {
     public Dto approveClaim(UUID id, UUID claimId) {
         requireWrite();
         Subcontract s = require(id);
-        SubcontractClaim c = SubcontractClaim.findById(claimId);
+        // ล็อกแถวงวดก่อนตรวจสถานะ: กดตรวจรับพร้อมกันจะได้บิลใบเดียว (M8; มี unique index ux_ap_bills_claim กันอีกชั้น)
+        SubcontractClaim c = SubcontractClaim.findById(claimId, LockModeType.PESSIMISTIC_WRITE);
         if (c == null || !c.subcontractId.equals(s.id)) {
             throw ApiException.notFound("ไม่พบงวดเบิก");
         }
@@ -202,8 +217,10 @@ public class SubcontractService {
         if (!"draft".equals(c.status) && !("approved".equals(c.status) && c.apBillId == null)) {
             throw ApiException.conflict("invalid_status", "งวดนี้อนุมัติแล้ว");
         }
-        if (currentUser.id().equals(c.createdBy) && !currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("self_approval", "ต้องให้ผู้จัดการโครงการตรวจรับงาน");
+        // ผู้บันทึกงวดตรวจรับงวดของตัวเองไม่ได้ (M9) — owner ได้รับยกเว้นแบบเดียวกับการอนุมัติอื่น แต่ audit ระบุ selfApproved
+        boolean self = currentUser.id().equals(c.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
+            throw ApiException.forbidden("self_approval", "ตรวจรับงวดที่ตัวเองบันทึกไม่ได้ ต้องให้ผู้อื่นตรวจรับงาน");
         }
         c.status = "approved";
         c.approvedBy = currentUser.id();
@@ -213,7 +230,8 @@ public class SubcontractService {
                 s.title + " งวดที่ " + c.claimNo + " " + c.description, c.amount, s.vatPct, s.whtPct, retention, c.claimDate);
         c.apBillId = bill.id;
         c.status = "billed";
-        audit.log("subcontract", s.id, AuditService.ACTION_APPROVE, null, Map.of("claim", c.claimNo, "bill", bill.docNo));
+        audit.log("subcontract", s.id, AuditService.ACTION_APPROVE, null,
+                SelfApproval.mark(Map.of("claim", c.claimNo, "bill", bill.docNo), self));
         return toDto(s);
     }
 

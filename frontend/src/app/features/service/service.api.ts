@@ -121,8 +121,9 @@ export interface Ticket {
   resolvedAt: string | null;
   closedAt: string | null;
   resolution: string | null;
-  laborCost: number;
-  materialCost: number;
+  /** null = ไม่มีสิทธิ์ cost.view */
+  laborCost: number | null;
+  materialCost: number | null;
   chargeAmount: number;
   logs: { at: string; status: string | null; note: string | null; byName: string | null }[];
   surveys: Survey[];
@@ -137,7 +138,8 @@ export interface TicketStats {
   urgent: number;
   overdueAppointments: number;
   avgResolveDays: number | null;
-  warrantyCostYtd: number;
+  /** null = ไม่มีสิทธิ์ cost.view */
+  warrantyCostYtd: number | null;
 }
 
 export interface WarrantyRow {
@@ -153,7 +155,8 @@ export interface WarrantyRow {
   daysLeft: number | null;
   openTickets: number;
   totalTickets: number;
-  warrantyCost: number;
+  /** null = ไม่มีสิทธิ์ cost.view */
+  warrantyCost: number | null;
 }
 
 export interface SurveySave {

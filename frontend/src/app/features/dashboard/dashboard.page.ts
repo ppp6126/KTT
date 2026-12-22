@@ -45,7 +45,7 @@ export class DashboardPage implements OnInit {
 
   private readonly max = computed(() => {
     const m = this.d()?.months ?? [];
-    const v = Math.max(1, ...m.map((x) => Math.max(x.billed, x.cost, x.received)));
+    const v = Math.max(1, ...m.map((x) => Math.max(x.billed, x.cost ?? 0, x.received)));
     const p = Math.pow(10, Math.floor(Math.log10(v)));
     return Math.ceil(v / p) * p;
   });
@@ -58,7 +58,7 @@ export class DashboardPage implements OnInit {
       const x = this.PADL + slot * i;
       const cx = x + slot / 2;
       const [yy, mm] = v.month.split('-').map(Number);
-      return { month: v.month, label: `${TH_MONTH[mm - 1]} ${String(yy + 543).slice(2)}`, x, slot, v, billed: this.bar(cx - bw - 1, bw, v.billed), cost: this.bar(cx + 1, bw, v.cost) };
+      return { month: v.month, label: `${TH_MONTH[mm - 1]} ${String(yy + 543).slice(2)}`, x, slot, v, billed: this.bar(cx - bw - 1, bw, v.billed), cost: this.bar(cx + 1, bw, v.cost ?? 0) };
     });
   });
   readonly recPath = computed(() =>

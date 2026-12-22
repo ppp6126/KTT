@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { TaxIdPipe, ThDatePipe, shiftMonth, todayIso } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
 import { CompanyHeaderStore } from '../print/company-header';
+import { csvCell } from '../../shared/csv';
 import { saveBlob } from '../../shared/files';
 import { Notify } from '../../shared/notify.service';
 import { ApApi, VatReport, WhtReport } from '../ap/ap.api';
@@ -18,11 +19,6 @@ const TH_MONTH_FULL = ['มกราคม', 'กุมภาพันธ์', '
 export function periodLabel(p: string): string {
   const [y, m] = p.split('-').map(Number);
   return `${TH_MONTH_FULL[m - 1]} ${y + 543}`;
-}
-
-function csvCell(v: unknown): string {
-  const s = v === null || v === undefined ? '' : String(v);
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
 /** รายงานภาษีซื้อ ภาษีขาย และ ภ.ง.ด.3/53 รายเดือน สำหรับยื่นเอง (ไม่เชื่อมโปรแกรมบัญชี) */

@@ -125,6 +125,27 @@ public class ProjectService {
         params.and("visibleProjects", visibleProjectIds());
     }
 
+    /** เหมือน scope แต่รายการที่ไม่ผูกโครงการ (field เป็น null) ยังเห็นได้ตามสิทธิ์ปกติของโมดูล */
+    public void scopeOrUnassigned(StringBuilder w, Parameters params, String field) {
+        if (currentUser.can(Perm.PROJECT_READ_ALL)) {
+            return;
+        }
+        w.append(" and (").append(field).append(" is null or ").append(field).append(" in :visibleProjects)");
+        params.and("visibleProjects", visibleProjectIds());
+    }
+
+    /**
+     * ผู้ใช้เห็นรายการที่ผูกกับโครงการนี้หรือไม่ (null = ไม่ผูกโครงการ → เห็นตามสิทธิ์ปกติของโมดูล).
+     * ผู้มี project.read_all เห็นทั้งหมด ผู้เรียกโยน 404 ของโมดูลตัวเองเมื่อได้ false
+     */
+    public boolean canSeeProject(UUID projectId) {
+        if (projectId == null || currentUser.can(Perm.PROJECT_READ_ALL)) {
+            return true;
+        }
+        Project p = Project.findById(projectId);
+        return p != null && canSee(p);
+    }
+
     /** id โครงการที่ผู้ใช้ (ที่ไม่มี project.read_all) เห็น; คืนรายการที่มี UUID ศูนย์ถ้าไม่มี เพื่อให้ IN () ใช้ได้ */
     @SuppressWarnings("unchecked")
     public List<UUID> visibleProjectIds() {

@@ -3,6 +3,7 @@ package com.ktt.purchase;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ktt.audit.AuditService;
+import com.ktt.audit.SelfApproval;
 import com.ktt.common.ApiException;
 import com.ktt.common.IdNames;
 import com.ktt.common.Money;
@@ -193,7 +194,8 @@ public class PurchaseService {
         if (!"submitted".equals(x.status)) {
             throw ApiException.conflict("invalid_status", "ใบขอซื้อนี้ไม่ได้รออนุมัติ");
         }
-        if (currentUser.id().equals(x.createdBy) && !currentUser.isOwnerRole()) {
+        boolean self = currentUser.id().equals(x.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติใบขอซื้อของตัวเองไม่ได้");
         }
         if (!approve && UserNames.blankToNull(comment) == null) {
@@ -208,7 +210,7 @@ public class PurchaseService {
                     x.decisionComment, "/purchase/requests/" + x.id, "purchase_request", x.id);
         }
         audit.log("purchase_request", x.id, approve ? AuditService.ACTION_APPROVE : AuditService.ACTION_REJECT, null,
-                Map.of("comment", x.decisionComment == null ? "" : x.decisionComment));
+                SelfApproval.mark(Map.of("comment", x.decisionComment == null ? "" : x.decisionComment), self && approve));
         return toDto(x);
     }
 
@@ -434,7 +436,8 @@ public class PurchaseService {
         if (!"pending_approval".equals(x.status)) {
             throw ApiException.conflict("invalid_status", "ใบสั่งซื้อนี้ไม่ได้รออนุมัติ");
         }
-        if (currentUser.id().equals(x.createdBy) && !currentUser.isOwnerRole()) {
+        boolean self = currentUser.id().equals(x.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติใบสั่งซื้อของตัวเองไม่ได้");
         }
         x.status = approve ? "approved" : "draft";
@@ -447,7 +450,7 @@ public class PurchaseService {
                     UserNames.blankToNull(comment), "/purchase/orders/" + x.id, "purchase_order", x.id);
         }
         audit.log("purchase_order", x.id, approve ? AuditService.ACTION_APPROVE : AuditService.ACTION_REJECT, null,
-                Map.of("comment", comment == null ? "" : comment));
+                SelfApproval.mark(Map.of("comment", comment == null ? "" : comment), self && approve));
         return toDto(x);
     }
 

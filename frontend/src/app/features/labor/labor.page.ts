@@ -121,6 +121,8 @@ export class LaborPage implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly notify = inject(Notify);
   readonly canWrite = inject(AuthService).can(Perm.LABOR_WRITE);
+  /** ทำจ่ายต้องมี labor.pay แยกจาก labor.write */
+  readonly canPay = inject(AuthService).can(Perm.LABOR_PAY);
   readonly projects = toSignal(inject(Options).projects(), { initialValue: [] });
   readonly today = todayIso();
   readonly workers = signal<Worker[]>([]);

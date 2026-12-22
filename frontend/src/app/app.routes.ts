@@ -377,7 +377,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/backup',
-        canActivate: [permissionGuard(Perm.BACKUP_MANAGE)],
+        // ไฟล์สำรองมีต้นทุนทั้งระบบ backend ต้องการทั้ง backup.manage และ cost.view
+        canActivate: [permissionGuard(Perm.BACKUP_MANAGE), permissionGuard(Perm.COST_VIEW)],
         title: 'สำรองข้อมูล | KTT',
         loadComponent: () => import('./features/backup/backup.page').then((m) => m.BackupPage),
       },

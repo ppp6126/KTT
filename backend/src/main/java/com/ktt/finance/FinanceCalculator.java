@@ -143,4 +143,12 @@ public final class FinanceCalculator {
         BigDecimal vat = vatEnabled ? Money.pct(diff, vatPct) : BigDecimal.ZERO.setScale(2);
         return new CreditResult(diff, vat, diff.add(vat));
     }
+
+    /**
+     * L12: ตรวจซ้ำตอนออกใบลดหนี้ — ยอดลดหนี้ที่ออกไปแล้วของเอกสารอ้างอิง + ยอดของใบนี้ ต้องไม่เกินมูลค่าของเอกสารอ้างอิง
+     * (กันสร้างฉบับร่างสองใบพร้อมกันแล้วออกทั้งคู่จนรวมเกินมูลค่าเดิม)
+     */
+    public static boolean creditExceeds(BigDecimal refTaxable, BigDecimal issuedCredits, BigDecimal thisCredit) {
+        return Money.z(issuedCredits).add(Money.z(thisCredit)).compareTo(Money.z(refTaxable)) > 0;
+    }
 }

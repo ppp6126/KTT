@@ -2,6 +2,7 @@ package com.ktt.quotation;
 
 import com.ktt.approval.Approval;
 import com.ktt.audit.AuditService;
+import com.ktt.audit.SelfApproval;
 import com.ktt.boq.BoqDtos;
 import com.ktt.boq.BoqService;
 import com.ktt.common.ApiException;
@@ -438,7 +439,8 @@ public class QuotationService {
         if (x == null || !Quotation.PENDING_APPROVAL.equals(x.status)) {
             throw ApiException.conflict("invalid_status", "ใบเสนอราคาไม่ได้อยู่ในสถานะรออนุมัติ");
         }
-        if (a.requestedBy != null && a.requestedBy.equals(currentUser.id()) && !currentUser.isOwnerRole()) {
+        boolean self = a.requestedBy != null && a.requestedBy.equals(currentUser.id());
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติคำขอของตัวเองไม่ได้");
         }
         a.status = approve ? Approval.APPROVED : Approval.REJECTED;
@@ -452,7 +454,7 @@ public class QuotationService {
                     a.comment, "/quotations/" + x.id, "approval", a.id);
         }
         audit.log("quotation", x.id, approve ? AuditService.ACTION_APPROVE : AuditService.ACTION_REJECT, null,
-                Map.of("approval", a.id.toString(), "comment", a.comment == null ? "" : a.comment));
+                SelfApproval.mark(Map.of("approval", a.id.toString(), "comment", a.comment == null ? "" : a.comment), self && approve));
         return toDto(x, QuotationItem.listFor(x.id));
     }
 

@@ -40,7 +40,7 @@ jobs:
         run: mvn -B -ntp test
       - name: Create empty databases for each integration test
         run: |
-          for db in ktt_auth ktt_smoke; do
+          for db in ktt_auth ktt_smoke ktt_security; do
             PGPASSWORD=ktt psql -h localhost -U ktt -d ktt -c "create database $db"
           done
       - name: Integration test - auth flow (PostgreSQL)
@@ -52,10 +52,15 @@ jobs:
         env:
           QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://localhost:5432/ktt_smoke
         run: mvn -B -ntp test -Dtest=ApiSmokeIT -Dsurefire.failIfNoSpecifiedTests=false 2>&1 | tee it-smoke.log; exit ${PIPESTATUS[0]}
+      - name: Integration test - security fixes (roles, project scope, MFA lockout)
+        if: always()
+        env:
+          QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://localhost:5432/ktt_security
+        run: mvn -B -ntp test -Dtest=SecurityIT -Dsurefire.failIfNoSpecifiedTests=false 2>&1 | tee it-security.log; exit ${PIPESTATUS[0]}
       - name: Report failures as annotations
         if: failure()
         run: |
-          for f in it-auth.log it-smoke.log; do
+          for f in it-auth.log it-smoke.log it-security.log; do
             [ -f "$f" ] || continue
             grep -nE 'ERROR|Caused by|Exception|expected|FAIL|Tests run|"code"|"message"|Request URI|Status code|HTTP/1.1' "$f" | grep -v "^.*DEBUG" | head -c 30000 > "$f.err" || true
             split -b 3500 "$f.err" "$f.part." || true

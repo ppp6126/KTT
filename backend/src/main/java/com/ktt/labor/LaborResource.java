@@ -91,7 +91,7 @@ public class LaborResource {
 
     @POST
     @Path("/wage-payments/{id}/pay")
-    @RolesAllowed(Perm.LABOR_WRITE)
+    @RolesAllowed(Perm.LABOR_PAY)
     public WagePaymentDto pay(@PathParam("id") UUID id, @Valid PayRequest req) {
         return service.pay(id, req.paidDate());
     }

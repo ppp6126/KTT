@@ -13,6 +13,7 @@ import com.ktt.ap.ApDtos.PvLineInput;
 import com.ktt.ap.ApDtos.PvRequest;
 import com.ktt.ap.ApDtos.PvRow;
 import com.ktt.audit.AuditService;
+import com.ktt.audit.SelfApproval;
 import com.ktt.common.ApiException;
 import com.ktt.common.Money;
 import com.ktt.common.PageResult;
@@ -221,7 +222,8 @@ public class ApService {
         if (!"draft".equals(b.status)) {
             throw ApiException.conflict("invalid_status", "อนุมัติได้เฉพาะบิลฉบับร่าง");
         }
-        if (currentUser.id().equals(b.createdBy) && !currentUser.isOwnerRole()) {
+        boolean self = currentUser.id().equals(b.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติบิลที่ตัวเองบันทึกไม่ได้");
         }
         if (b.totalAmount.signum() <= 0) {
@@ -231,7 +233,8 @@ public class ApService {
             throw ApiException.badRequest("invoice_no_required", "ใบกำกับภาษีต้องระบุเลขที่ใบกำกับของผู้ขาย");
         }
         b.status = "approved";
-        audit.log("ap_bill", b.id, AuditService.ACTION_APPROVE, Map.of("status", "draft"), Map.of("status", "approved"));
+        audit.log("ap_bill", b.id, AuditService.ACTION_APPROVE, Map.of("status", "draft"),
+                SelfApproval.mark(Map.of("status", "approved"), self));
         return toDto(b);
     }
 
@@ -324,13 +327,22 @@ public class ApService {
         if (!"draft".equals(v.status)) {
             throw ApiException.conflict("invalid_status", "อนุมัติได้เฉพาะฉบับร่าง");
         }
-        if (currentUser.id().equals(v.createdBy) && !currentUser.isOwnerRole()) {
+        boolean self = currentUser.id().equals(v.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติใบสำคัญจ่ายของตัวเองไม่ได้");
         }
         v.status = "approved";
         v.approvedBy = currentUser.id();
         v.approvedAt = Instant.now();
-        audit.log("payment_voucher", v.id, AuditService.ACTION_APPROVE, null, Map.of("status", "approved"));
+        // snapshot บัญชีผู้รับเงิน ณ เวลาอนุมัติ: แก้ทะเบียนผู้ขายภายหลังไม่เปลี่ยนบัญชีบนใบที่อนุมัติแล้ว (M7)
+        Supplier payee = Supplier.findById(v.supplierId);
+        v.payeeBankName = payee == null ? null : payee.bankName;
+        v.payeeBankAccount = payee == null ? null : payee.bankAccount;
+        Map<String, Object> after = new java.util.LinkedHashMap<>();
+        after.put("status", "approved");
+        after.put("payeeBankName", v.payeeBankName);
+        after.put("payeeBankAccount", v.payeeBankAccount);
+        audit.log("payment_voucher", v.id, AuditService.ACTION_APPROVE, null, SelfApproval.mark(after, self));
         return toDto(v);
     }
 
@@ -692,8 +704,11 @@ public class ApService {
                 SqlValues.date(r[3]), (String) r[4], SqlValues.decimal0(r[5]), SqlValues.decimal0(r[6]), SqlValues.decimal0(r[7]))).toList();
         List<CertDto> certs = WhtCertificate.<WhtCertificate>list("pvId = ?1 order by runNo", v.id).stream().map(this::toDto).toList();
         Map<UUID, String> names = UserNames.of(java.util.Arrays.asList(v.createdBy, v.approvedBy));
+        boolean snapshot = v.payeeBankName != null || v.payeeBankAccount != null;
+        String bankName = snapshot ? v.payeeBankName : s == null ? null : s.bankName;
+        String bankAccount = snapshot ? v.payeeBankAccount : s == null ? null : s.bankAccount;
         return new PvDto(v.id, v.docNo, v.supplierId, v.supplierName, s == null ? null : s.taxId,
-                s == null ? null : ((s.bankName == null ? "" : s.bankName + " ") + (s.bankAccount == null ? "" : s.bankAccount)).trim(),
+                !snapshot && s == null ? null : ((bankName == null ? "" : bankName + " ") + (bankAccount == null ? "" : bankAccount)).trim(),
                 v.payDate, v.method, v.bankRef, v.grossAmount, v.whtAmount, v.netPaid, v.status, v.notes,
                 names.get(v.createdBy), names.get(v.approvedBy), v.approvedAt, lines, certs,
                 "draft".equals(v.status) && currentUser.can(Perm.AP_APPROVE),
