@@ -138,8 +138,8 @@ class SecurityIT {
         post(admin, "/api/roles", m("code", "shadow_admin", "name", "เงา", "permissions", List.of("user.read", "cost.view", "ap.approve")))
                 .then().statusCode(403).body("code", equalTo("permission_escalation"));
         // บทบาท foreman มีแต่สิทธิ์ทั่วไป (ไม่มีต้นทุน/อนุมัติ/จ่ายเงิน/ผู้ดูแล) admin จึงสร้างผู้ใช้ให้ได้ตามปกติ
-        post(admin, "/api/users", m("email", "new-foreman@ktt.local", "name", "y", "roleId", foremanRoleId,
-                "temporaryPassword", "Ktt-Temp-2026-d")).then().statusCode(201);
+        String newForemanId = post(admin, "/api/users", m("email", "new-foreman@ktt.local", "name", "y", "roleId", foremanRoleId,
+                "temporaryPassword", "Ktt-Temp-2026-d")).then().statusCode(201).extract().path("user.id");
         // บทบาทบัญชีมีสิทธิ์จ่ายค่าแรง (labor.pay) ที่ admin ไม่มี: มอบไม่ได้ และรีเซ็ตรหัส/2FA ของคนในบทบาทนั้นไม่ได้ (กันยึดบัญชี)
         String accountantRoleId = (String) byCode.get("accountant").get("id");
         post(admin, "/api/users", m("email", "new-accountant@ktt.local", "name", "z", "roleId", accountantRoleId,
@@ -151,7 +151,7 @@ class SecurityIT {
         given().auth().oauth2(admin).post("/api/users/" + accountantUserId + "/reset-mfa")
                 .then().statusCode(403).body("code", equalTo("permission_escalation"));
         // บัญชีทั่วไป admin ยังรีเซ็ตรหัสให้ได้
-        post(admin, "/api/users/" + foremanUserId + "/reset-password", m("temporaryPassword", "Ktt-Temp-2026-g")).then().statusCode(200);
+        post(admin, "/api/users/" + newForemanId + "/reset-password", m("temporaryPassword", "Ktt-Temp-2026-g")).then().statusCode(200);
         // แก้บทบาทที่ตัวเองสังกัดไม่ได้ แม้ไม่ได้เพิ่มสิทธิ์
         put(admin, "/api/roles/" + adminRoleId, m("code", "admin", "name", "ผู้ดูแลระบบ (แก้)", "permissions", adminWithDashboard))
                 .then().statusCode(403).body("code", equalTo("cannot_modify_own_role"));
