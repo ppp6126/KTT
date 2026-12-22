@@ -10,8 +10,10 @@ FILES_DIR="${KTT_STORAGE_DIR:-/var/lib/ktt/files}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 STAMP="$(TZ=Asia/Bangkok date +%Y%m%d-%H%M%S)"
 
-mkdir -p "$BACKUP_DIR/db" "$BACKUP_DIR/files"
+# สิทธิ์เฉพาะเจ้าของตั้งแต่สร้างโฟลเดอร์ (ไฟล์สำรองมีข้อมูลทั้งระบบ)
 umask 077
+mkdir -p "$BACKUP_DIR/db" "$BACKUP_DIR/files"
+chmod 700 "$BACKUP_DIR" "$BACKUP_DIR/db" "$BACKUP_DIR/files"
 
 # 1) ฐานข้อมูล: custom format บีบอัดในตัว กู้ทีละตารางได้
 pg_dump --format=custom --no-owner --file "$BACKUP_DIR/db/ktt-$STAMP.dump"
