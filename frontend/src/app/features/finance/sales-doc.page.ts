@@ -11,7 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { ThDatePipe, TaxIdPipe, addDaysIso, todayIso } from '../../core/util/format';
 import { MoneyPipe, QtyPipe } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { CustomerPicker } from '../../shared/lookups';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
@@ -173,19 +173,16 @@ export class SalesDocPage implements OnInit {
 
   issue(): void {
     const d = this.doc()!;
-    confirmAction(this.dialog, {
+    confirmThen(this.dialog, {
       title: 'ออกเอกสาร',
       message: `ออก${DOC_TYPE[d.docType].label} ยอด ${d.totalAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท เมื่อออกแล้วแก้ไขไม่ได้ (ต้องยกเลิกแล้วออกใหม่)`,
       confirmText: 'ออกเอกสาร',
-    }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.issue(d.id).subscribe({
-        next: (r) => {
-          this.apply(r);
-          this.notify.ok(`ออกเอกสารเลขที่ ${r.docNo} แล้ว`);
-        },
-        error: (e) => this.notify.error(e),
-      });
+    }, () => this.api.issue(d.id)).subscribe({
+      next: (r) => {
+        this.apply(r);
+        this.notify.ok(`ออกเอกสารเลขที่ ${r.docNo} แล้ว`);
+      },
+      error: (e) => this.notify.error(e),
     });
   }
 
@@ -230,12 +227,9 @@ export class SalesDocPage implements OnInit {
   }
 
   remove(): void {
-    confirmAction(this.dialog, { title: 'ลบฉบับร่าง', message: 'ลบเอกสารฉบับร่างนี้', confirmText: 'ลบ', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.delete(this.doc()!.id).subscribe({
-        next: () => this.router.navigate(['/finance/docs']),
-        error: (e) => this.notify.error(e),
-      });
+    confirmThen(this.dialog, { title: 'ลบฉบับร่าง', message: 'ลบเอกสารฉบับร่างนี้', confirmText: 'ลบ', danger: true }, () => this.api.delete(this.doc()!.id)).subscribe({
+      next: () => this.router.navigate(['/finance/docs']),
+      error: (e) => this.notify.error(e),
     });
   }
 }

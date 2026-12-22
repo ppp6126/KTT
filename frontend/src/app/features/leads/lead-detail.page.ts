@@ -16,7 +16,7 @@ import { ThDatePipe } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
 import { AttachmentPanel } from '../../shared/attachment-panel';
 import { CanDirective } from '../../shared/can.directive';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
 import { BoqApi, BoqSummary, TemplateSummary } from '../boq/boq.api';
@@ -142,20 +142,17 @@ export class LeadDetailPage implements OnInit {
   remove(): void {
     const d = this.detail();
     if (!d) return;
-    confirmAction(this.dialog, {
+    confirmThen(this.dialog, {
       title: 'ลบลีด',
       message: `ลบ "${d.lead.title}" ลบได้เฉพาะลีดที่ยังไม่มีใบเสนอราคา`,
       confirmText: 'ลบลีด',
       danger: true,
-    }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.delete(d.lead.id).subscribe({
-        next: () => {
-          this.notify.ok('ลบลีดแล้ว');
-          this.router.navigate(['/leads']);
-        },
-        error: (e) => this.notify.error(e),
-      });
+    }, () => this.api.delete(d.lead.id)).subscribe({
+      next: () => {
+        this.notify.ok('ลบลีดแล้ว');
+        this.router.navigate(['/leads']);
+      },
+      error: (e) => this.notify.error(e),
     });
   }
 

@@ -7,8 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
-import { ThDatePipe, todayIso } from '../../core/util/format';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { ThDatePipe, isoDate, todayIso } from '../../core/util/format';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { SurveyDialog } from './service-dialogs';
 import { SURVEY_METHOD, ServiceApi, Survey, SurveySummary } from './service.api';
@@ -50,7 +50,7 @@ export class SatisfactionPage implements OnInit {
     if (this.range() === 'all') return '2000-01-01';
     const d = new Date(t + 'T00:00:00');
     d.setFullYear(d.getFullYear() - 1);
-    return d.toISOString().slice(0, 10);
+    return isoDate(d);
   }
 
   load(): void {
@@ -68,8 +68,6 @@ export class SatisfactionPage implements OnInit {
   }
 
   remove(r: Survey): void {
-    confirmAction(this.dialog, { title: 'ลบผลสอบถาม', message: `ลบผลสอบถามของ ${r.customerName} วันที่ ${r.surveyDate}?`, confirmText: 'ลบ', danger: true }).subscribe(
-      (ok) => ok && this.api.removeSurvey(r.id).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) }),
-    );
+    confirmThen(this.dialog, { title: 'ลบผลสอบถาม', message: `ลบผลสอบถามของ ${r.customerName} วันที่ ${r.surveyDate}?`, confirmText: 'ลบ', danger: true }, () => this.api.removeSurvey(r.id)).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) });
   }
 }

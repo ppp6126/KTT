@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { TaxIdPipe, ThDatePipe, todayIso } from '../../core/util/format';
+import { TaxIdPipe, ThDatePipe, shiftMonth, todayIso } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
 import { CompanyHeaderStore } from '../print/company-header';
 import { saveBlob } from '../../shared/files';
@@ -54,9 +54,7 @@ export class TaxPage implements OnInit {
   }
 
   shift(n: number): void {
-    const [y, m] = this.period().split('-').map(Number);
-    const d = new Date(y, m - 1 + n, 1);
-    this.period.set(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    this.period.set(shiftMonth(this.period(), n));
     this.load();
   }
 

@@ -7,10 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { errorMessage } from '../../core/api/api-error';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomerPicker, Lookups } from '../../shared/lookups';
+import { closeOnSave } from '../../shared/dialog-save';
 import { PROJECT_STATUS, Project, ProjectSave, ProjectsApi } from './projects.api';
 
 /** สร้าง/แก้ไขโครงการ: ข้อมูลหลัก วันตามแผน ทีมงาน */
@@ -85,12 +85,6 @@ export class ProjectDialog {
     };
     this.busy.set(true);
     this.error.set(null);
-    (this.data ? this.api.update(this.data.id, body) : this.api.create(body)).subscribe({
-      next: (p) => this.ref.close(p),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    (this.data ? this.api.update(this.data.id, body) : this.api.create(body)).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }

@@ -26,6 +26,7 @@ import {
   Safety,
   Task,
 } from './projects.api';
+import { closeOnSave } from '../../shared/dialog-save';
 
 interface Base<T> {
   projectId: string;
@@ -54,13 +55,7 @@ abstract class RecordDialog<T extends { id: string }> {
   protected submit(body: unknown): void {
     this.busy.set(true);
     this.error.set(null);
-    this.api.saveRecord<T>(this.data.projectId, this.kind, this.data.item?.id ?? null, body).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.saveRecord<T>(this.data.projectId, this.kind, this.data.item?.id ?? null, body).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 
   remove(): void {

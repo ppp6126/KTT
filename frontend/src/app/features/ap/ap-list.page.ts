@@ -12,13 +12,13 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime } from 'rxjs';
-import { errorMessage } from '../../core/api/api-error';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, todayIso } from '../../core/util/format';
-import { MoneyPipe, round2 } from '../../core/util/money';
+import { MoneyPipe, round2, sumOf } from '../../core/util/money';
 import { Notify } from '../../shared/notify.service';
 import { PurchaseApi } from '../purchase/purchase.api';
+import { closeOnSave } from '../../shared/dialog-save';
 import { ApApi, BILL_STATUS, BillRow, COST_CATEGORY, PV_STATUS, Pv, PvRow } from './ap.api';
 
 export const PAY_METHOD: Record<string, string> = { transfer: 'โอนเงิน', cheque: 'เช็ค', cash: 'เงินสด' };
@@ -50,7 +50,7 @@ export class PvDialog implements OnInit {
 
   readonly total = computed(() => {
     this.version();
-    return round2(this.bills().reduce((s, b) => s + (this.sel[b.id] ? Number(this.amt[b.id]) || 0 : 0), 0));
+    return sumOf(this.bills(), (b) => (this.sel[b.id] ? Number(this.amt[b.id]) || 0 : 0));
   });
 
   ngOnInit(): void {
@@ -85,13 +85,7 @@ export class PvDialog implements OnInit {
       .filter((b) => this.sel[b.id] && Number(this.amt[b.id]) > 0)
       .map((b) => ({ billId: b.id, amount: Number(this.amt[b.id]) }));
     this.busy.set(true);
-    this.api.createVoucher({ supplierId: this.supplierId, payDate: this.payDate, method: this.method, bankRef: null, notes: this.notes || null, lines }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.createVoucher({ supplierId: this.supplierId, payDate: this.payDate, method: this.method, bankRef: null, notes: this.notes || null, lines }).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -144,8 +138,8 @@ export class ApPage implements OnInit {
   loadKpis(): void {
     this.api.bills({ open: true, page: 0, size: 200 }).subscribe((r) => {
       const open = r.items.filter((b) => b.outstanding);
-      this.outstanding.set(round2(open.reduce((s, b) => s + (b.outstanding ?? 0), 0)));
-      this.overdue.set(round2(open.filter((b) => b.overdue).reduce((s, b) => s + (b.outstanding ?? 0), 0)));
+      this.outstanding.set(sumOf(open, (b) => b.outstanding ?? 0));
+      this.overdue.set(sumOf(open.filter((b) => b.overdue), (b) => b.outstanding ?? 0));
     });
   }
 

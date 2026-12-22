@@ -11,7 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmAction, confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
 import { DOC_STATUS, DOC_TYPE, FinanceApi, SalesDocRow } from '../finance/finance.api';
@@ -126,14 +126,11 @@ export class ContractPage implements OnInit {
 
   setStatus(status: string): void {
     const label = status === 'active' ? 'เปิดใช้สัญญา' : 'ปิดสัญญา';
-    confirmAction(this.dialog, {
+    confirmThen(this.dialog, {
       title: label,
       message: status === 'active' ? 'เมื่อเปิดใช้แล้วจะแก้มูลค่าและเงื่อนไขการเงินไม่ได้ (ทำเป็น VO แทน)' : 'ยืนยันว่างานตามสัญญาเสร็จสมบูรณ์',
       confirmText: label,
-    }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.status(this.c()!.id, status).subscribe({ next: (c) => this.c.set(c), error: (e) => this.notify.error(e) });
-    });
+    }, () => this.api.status(this.c()!.id, status)).subscribe({ next: (c) => this.c.set(c), error: (e) => this.notify.error(e) });
   }
 
   terminate(): void {

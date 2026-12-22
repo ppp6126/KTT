@@ -2,10 +2,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
-type Tone = '' | 'ok' | 'warn' | 'danger';
-
-export const BILL_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const BILL_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   approved: { label: 'อนุมัติ รอจ่าย', tone: 'warn' },
   partial: { label: 'จ่ายบางส่วน', tone: 'warn' },
@@ -13,7 +13,7 @@ export const BILL_STATUS: Record<string, { label: string; tone: Tone }> = {
   void: { label: 'ยกเลิก', tone: 'danger' },
 };
 
-export const PV_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const PV_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   approved: { label: 'อนุมัติ รอจ่าย', tone: 'warn' },
   paid: { label: 'จ่ายแล้ว', tone: 'ok' },
@@ -292,9 +292,7 @@ export class ApApi {
   private readonly http = inject(HttpClient);
 
   bills(f: { status?: string; supplierId?: string; projectId?: string; q?: string; open?: boolean; page: number; size: number }): Observable<PageResult<BillRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    for (const k of ['status', 'supplierId', 'projectId', 'q'] as const) if (f[k]) params = params.set(k, f[k]!);
-    if (f.open) params = params.set('open', true);
+    const params = queryParams({ page: f.page, size: f.size, status: f.status, supplierId: f.supplierId, projectId: f.projectId, q: f.q, open: f.open });
     return this.http.get<PageResult<BillRow>>('/api/ap/bills', { params });
   }
 
@@ -323,9 +321,7 @@ export class ApApi {
   }
 
   vouchers(f: { status?: string; supplierId?: string; page: number; size: number }): Observable<PageResult<PvRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    if (f.status) params = params.set('status', f.status);
-    if (f.supplierId) params = params.set('supplierId', f.supplierId);
+    const params = queryParams({ page: f.page, size: f.size, status: f.status, supplierId: f.supplierId });
     return this.http.get<PageResult<PvRow>>('/api/ap/vouchers', { params });
   }
 

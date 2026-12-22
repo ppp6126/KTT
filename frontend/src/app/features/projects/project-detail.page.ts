@@ -11,7 +11,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
 import { AttachmentPanel } from '../../shared/attachment-panel';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { ContractPage } from '../contracts/contract.page';
 import { ContractsApi } from '../contracts/contracts.api';
@@ -114,15 +114,12 @@ export class ProjectDetailPage implements OnInit {
 
   remove(): void {
     const p = this.p()!;
-    confirmAction(this.dialog, { title: 'ลบโครงการ', message: `ลบ ${p.code} ${p.name}`, confirmText: 'ลบโครงการ', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.delete(p.id).subscribe({
-        next: () => {
-          this.notify.ok('ลบโครงการแล้ว');
-          this.router.navigate(['/projects']);
-        },
-        error: (e) => this.notify.error(e),
-      });
+    confirmThen(this.dialog, { title: 'ลบโครงการ', message: `ลบ ${p.code} ${p.name}`, confirmText: 'ลบโครงการ', danger: true }, () => this.api.delete(p.id)).subscribe({
+      next: () => {
+        this.notify.ok('ลบโครงการแล้ว');
+        this.router.navigate(['/projects']);
+      },
+      error: (e) => this.notify.error(e),
     });
   }
 

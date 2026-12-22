@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { queryParams } from '../../core/api/query-params';
 
 export interface UserRow {
   id: string;
@@ -57,9 +58,7 @@ export class UsersApi {
   private readonly http = inject(HttpClient);
 
   list(q: { q?: string; roleId?: string; active?: boolean | null; page: number; size: number }): Observable<PageResult<UserRow>> {
-    let params = new HttpParams().set('page', q.page).set('size', q.size);
-    if (q.q) params = params.set('q', q.q);
-    if (q.roleId) params = params.set('roleId', q.roleId);
+    let params = queryParams({ page: q.page, size: q.size, q: q.q, roleId: q.roleId });
     if (q.active !== undefined && q.active !== null) params = params.set('active', q.active);
     return this.http.get<PageResult<UserRow>>('/api/users', { params });
   }

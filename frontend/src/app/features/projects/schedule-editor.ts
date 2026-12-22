@@ -6,7 +6,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { addDaysIso, daysBetween, thDateShort, todayIso } from '../../core/util/format';
+import { addDaysIso, daysBetween, isoDate, thDateShort, todayIso } from '../../core/util/format';
 import { Lookups } from '../../shared/lookups';
 import { Notify } from '../../shared/notify.service';
 import { Schedule, TaskInput, ProjectsApi } from './projects.api';
@@ -197,8 +197,7 @@ export class ScheduleEditor {
     const ed = new Date(`${e.slice(0, 7)}-01T00:00:00`);
     ed.setMonth(ed.getMonth() + 1);
     ed.setDate(0);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return [start, `${ed.getFullYear()}-${pad(ed.getMonth() + 1)}-${pad(ed.getDate())}`];
+    return [start, isoDate(ed)];
   });
 
   readonly months = computed(() => {
@@ -208,8 +207,7 @@ export class ScheduleEditor {
     const out: { left: number; label: string }[] = [];
     const d = new Date(`${s}T00:00:00`);
     while (true) {
-      const pad = (n: number) => String(n).padStart(2, '0');
-      const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`;
+      const iso = `${isoDate(d).slice(0, 7)}-01`;
       if (iso > e) break;
       out.push({ left: (daysBetween(s, iso) / total) * 100, label: `${MONTHS[d.getMonth()]} ${String((d.getFullYear() + 543) % 100)}` });
       d.setMonth(d.getMonth() + 1);

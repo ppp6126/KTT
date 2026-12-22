@@ -1,25 +1,25 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
-type Tone = '' | 'ok' | 'warn' | 'danger';
-
-export const CONTRACT_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const CONTRACT_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   active: { label: 'มีผลบังคับ', tone: 'warn' },
   completed: { label: 'ปิดสัญญา', tone: 'ok' },
   terminated: { label: 'ยกเลิกสัญญา', tone: 'danger' },
 };
 
-export const MILESTONE_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const MILESTONE_STATUS: Record<string, StatusInfo> = {
   pending: { label: 'ยังไม่ถึงงวด', tone: '' },
   ready: { label: 'ส่งมอบแล้ว รอวางบิล', tone: 'warn' },
   billed: { label: 'วางบิลแล้ว', tone: 'warn' },
   paid: { label: 'รับเงินแล้ว', tone: 'ok' },
 };
 
-export const VO_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const VO_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   pending_approval: { label: 'รออนุมัติ', tone: 'warn' },
   approved: { label: 'อนุมัติแล้ว', tone: 'ok' },
@@ -212,9 +212,7 @@ export class ContractsApi {
   private readonly http = inject(HttpClient);
 
   list(f: { q?: string; status?: string; page: number; size: number }): Observable<PageResult<ContractRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    if (f.q) params = params.set('q', f.q);
-    if (f.status) params = params.set('status', f.status);
+    const params = queryParams({ page: f.page, size: f.size, q: f.q, status: f.status });
     return this.http.get<PageResult<ContractRow>>('/api/contracts', { params });
   }
 

@@ -1,11 +1,13 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
 export type QuotationStatus = 'draft' | 'pending_approval' | 'approved' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'superseded';
 
-export const QUOTATION_STATUS: Record<QuotationStatus, { label: string; tone: '' | 'ok' | 'warn' | 'danger' }> = {
+export const QUOTATION_STATUS: Record<QuotationStatus, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   pending_approval: { label: 'รออนุมัติ', tone: 'warn' },
   approved: { label: 'อนุมัติแล้ว รอส่ง', tone: 'warn' },
@@ -137,11 +139,7 @@ export class QuotationsApi {
   private readonly http = inject(HttpClient);
 
   list(p: { q?: string; status?: string; leadId?: string; customerId?: string; page: number; size: number }): Observable<PageResult<QuotationRow>> {
-    let params = new HttpParams().set('page', p.page).set('size', p.size);
-    for (const k of ['q', 'status', 'leadId', 'customerId'] as const) {
-      const v = p[k];
-      if (v) params = params.set(k, v);
-    }
+    const params = queryParams({ page: p.page, size: p.size, q: p.q, status: p.status, leadId: p.leadId, customerId: p.customerId });
     return this.http.get<PageResult<QuotationRow>>('/api/quotations', { params });
   }
 

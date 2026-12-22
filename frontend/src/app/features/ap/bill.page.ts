@@ -13,9 +13,9 @@ import { Router, RouterLink } from '@angular/router';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, addDaysIso, todayIso } from '../../core/util/format';
-import { MoneyPipe, round2 } from '../../core/util/money';
+import { MoneyPipe, lineAmount, percentOf, round2, sumOf } from '../../core/util/money';
 import { AttachmentPanel } from '../../shared/attachment-panel';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { Options } from '../../shared/options';
 import { prompt } from '../../shared/prompt-dialog';
@@ -55,10 +55,10 @@ export class BillPage implements OnInit {
   readonly editable = computed(() => (this.bill() ? this.bill()!.canEdit : this.canWrite));
   readonly calc = computed(() => {
     this.version();
-    const subtotal = round2(this.m.items.reduce((s, i) => s + this.line(i), 0));
+    const subtotal = sumOf(this.m.items, (i) => this.line(i));
     const vat = this.m.vatEnabled ? round2(subtotal * 0.07) : 0;
     const total = round2(subtotal + vat);
-    const wht = round2((subtotal * Number(this.m.whtPct)) / 100);
+    const wht = percentOf(subtotal, Number(this.m.whtPct));
     const net = round2(total - wht - (Number(this.m.retentionAmount) || 0));
     return { subtotal, vat, total, wht, net };
   });
@@ -125,7 +125,7 @@ export class BillPage implements OnInit {
   }
 
   line(i: BillItem): number {
-    return round2((Number(i.quantity) || 0) * (Number(i.unitPrice) || 0));
+    return lineAmount(i.quantity, i.unitPrice);
   }
 
   touch(): void {
@@ -182,9 +182,7 @@ export class BillPage implements OnInit {
 
   approve(): void {
     const b = this.bill()!;
-    confirmAction(this.dialog, { title: 'อนุมัติตั้งหนี้', message: `อนุมัติ ${b.docNo} ยอดจ่ายสุทธิ ${b.netPayable.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท?`, confirmText: 'อนุมัติ' }).subscribe(
-      (ok) => ok && this.api.approveBill(b.id).subscribe({ next: (r) => this.set(r), error: (e) => this.notify.error(e) }),
-    );
+    confirmThen(this.dialog, { title: 'อนุมัติตั้งหนี้', message: `อนุมัติ ${b.docNo} ยอดจ่ายสุทธิ ${b.netPayable.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท?`, confirmText: 'อนุมัติ' }, () => this.api.approveBill(b.id)).subscribe({ next: (r) => this.set(r), error: (e) => this.notify.error(e) });
   }
 
   pay(b: Bill): void {
@@ -202,9 +200,6 @@ export class BillPage implements OnInit {
   }
 
   remove(): void {
-    confirmAction(this.dialog, { title: 'ลบฉบับร่าง', message: 'ลบใบตั้งหนี้ฉบับร่างนี้?', confirmText: 'ลบ', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.deleteBill(this.bill()!.id).subscribe({ next: () => this.router.navigateByUrl('/ap'), error: (e) => this.notify.error(e) });
-    });
+    confirmThen(this.dialog, { title: 'ลบฉบับร่าง', message: 'ลบใบตั้งหนี้ฉบับร่างนี้?', confirmText: 'ลบ', danger: true }, () => this.api.deleteBill(this.bill()!.id)).subscribe({ next: () => this.router.navigateByUrl('/ap'), error: (e) => this.notify.error(e) });
   }
 }

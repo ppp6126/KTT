@@ -7,7 +7,7 @@ import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, todayIso } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
 import { PAY_METHOD } from './ap-list.page';
@@ -45,9 +45,7 @@ export class VoucherPage implements OnInit {
 
   approve(): void {
     const p = this.pv()!;
-    confirmAction(this.dialog, { title: 'อนุมัติจ่าย', message: `อนุมัติจ่าย ${p.supplierName} สุทธิ ${p.netPaid.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท?`, confirmText: 'อนุมัติ' }).subscribe(
-      (ok) => ok && this.api.voucherAction(p.id, 'approve').subscribe(this.done),
-    );
+    confirmThen(this.dialog, { title: 'อนุมัติจ่าย', message: `อนุมัติจ่าย ${p.supplierName} สุทธิ ${p.netPaid.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท?`, confirmText: 'อนุมัติ' }, () => this.api.voucherAction(p.id, 'approve')).subscribe(this.done);
   }
 
   pay(): void {

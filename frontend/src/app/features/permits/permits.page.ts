@@ -9,15 +9,15 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
-import { errorMessage } from '../../core/api/api-error';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, addDaysIso, todayIso } from '../../core/util/format';
 import { AttachmentPanel } from '../../shared/attachment-panel';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmAction, confirmThen } from '../../shared/confirm-dialog';
 import { Lookups } from '../../shared/lookups';
 import { Notify } from '../../shared/notify.service';
 import { Options } from '../../shared/options';
+import { closeOnSave } from '../../shared/dialog-save';
 import { PERMIT_KIND, PERMIT_STATE, Permit, PermitSave, PermitsApi } from './permits.api';
 
 // ======================================================================= ฟอร์ม
@@ -55,13 +55,7 @@ export class PermitDialog {
     this.error.set(null);
     this.api
       .save(this.p?.id ?? null, { ...this.m, issueDate: this.m.issueDate || null, expiryDate: this.m.expiryDate || null, notifyDays: Number(this.m.notifyDays) || 0 })
-      .subscribe({
-        next: (r) => this.ref.close(r),
-        error: (e) => {
-          this.busy.set(false);
-          this.error.set(errorMessage(e));
-        },
-      });
+      .subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -84,13 +78,7 @@ export class RenewDialog {
 
   save(): void {
     this.busy.set(true);
-    this.api.renew(this.p.id, { number: this.number || null, issueDate: this.issueDate || null, expiryDate: this.expiryDate, notes: this.notes || null }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.renew(this.p.id, { number: this.number || null, issueDate: this.issueDate || null, expiryDate: this.expiryDate, notes: this.notes || null }).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -165,8 +153,6 @@ export class PermitsPage implements OnInit {
   }
 
   remove(p: Permit): void {
-    confirmAction(this.dialog, { title: 'ลบเอกสาร', message: `ลบ ${p.name}? ใช้กรณีบันทึกผิดเท่านั้น`, confirmText: 'ลบ', danger: true }).subscribe(
-      (ok) => ok && this.api.remove(p.id).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) }),
-    );
+    confirmThen(this.dialog, { title: 'ลบเอกสาร', message: `ลบ ${p.name}? ใช้กรณีบันทึกผิดเท่านั้น`, confirmText: 'ลบ', danger: true }, () => this.api.remove(p.id)).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) });
   }
 }

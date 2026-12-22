@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe } from '../../core/util/format';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { JOB_TYPES } from '../leads/leads.api';
 import { BoqApi, TemplateSummary } from './boq.api';
@@ -35,7 +35,6 @@ export class TemplatesPage implements OnInit {
   }
 
   remove(t: TemplateSummary): void {
-    confirmAction(this.dialog, { title: 'ลบแม่แบบ', message: `ลบ "${t.name}" (BOQ ที่สร้างไปแล้วไม่เปลี่ยน)`, confirmText: 'ลบ', danger: true })
-      .subscribe((ok) => ok && this.api.deleteTemplate(t.id).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) }));
+    confirmThen(this.dialog, { title: 'ลบแม่แบบ', message: `ลบ "${t.name}" (BOQ ที่สร้างไปแล้วไม่เปลี่ยน)`, confirmText: 'ลบ', danger: true }, () => this.api.deleteTemplate(t.id)).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) });
   }
 }

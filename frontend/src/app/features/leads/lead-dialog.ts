@@ -5,9 +5,10 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { errorMessage } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { isoDate } from '../../core/util/format';
 import { CustomerPicker, Lookups, UserOption } from '../../shared/lookups';
+import { closeOnSave } from '../../shared/dialog-save';
 import { JOB_TYPES, LeadRow, LeadsApi } from './leads.api';
 
 export interface LeadDialogData {
@@ -16,11 +17,9 @@ export interface LeadDialogData {
   customerName?: string;
 }
 
-function toLocalInput(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** ISO → ค่าใน input type=date (เวลาเครื่อง) */
+function toDateInput(iso: string | null): string {
+  return iso ? isoDate(new Date(iso)) : '';
 }
 
 @Component({
@@ -48,7 +47,7 @@ export class LeadDialog implements OnInit {
     budgetEst: [this.data.lead?.budgetEst ?? (null as number | null)],
     siteAddress: [this.data.lead?.siteAddress ?? ''],
     ownerId: [this.data.lead?.ownerId ?? this.auth.user()?.id ?? ''],
-    nextFollowup: [toLocalInput(this.data.lead?.nextFollowupAt ?? null)],
+    nextFollowup: [toDateInput(this.data.lead?.nextFollowupAt ?? null)],
   });
 
   ngOnInit(): void {
@@ -74,12 +73,6 @@ export class LeadDialog implements OnInit {
     };
     this.busy.set(true);
     const req = this.data.lead ? this.api.update(this.data.lead.id, input) : this.api.create(input);
-    req.subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    req.subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }

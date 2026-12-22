@@ -2,11 +2,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
 export type ProjectStatus = 'planning' | 'active' | 'on_hold' | 'completed' | 'cancelled';
-type Tone = '' | 'ok' | 'warn' | 'danger';
 
-export const PROJECT_STATUS: Record<ProjectStatus, { label: string; tone: Tone }> = {
+export const PROJECT_STATUS: Record<ProjectStatus, StatusInfo> = {
   planning: { label: 'เตรียมงาน', tone: '' },
   active: { label: 'กำลังก่อสร้าง', tone: 'warn' },
   on_hold: { label: 'หยุดชั่วคราว', tone: 'danger' },
@@ -21,33 +22,33 @@ export const WEATHER: Record<string, { label: string; icon: string }> = {
   storm: { label: 'พายุ', icon: 'thunderstorm' },
 };
 
-export const DAILY_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const DAILY_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   submitted: { label: 'ส่งแล้ว', tone: 'warn' },
   acknowledged: { label: 'PM รับทราบ', tone: 'ok' },
 };
 
-export const SEVERITY: Record<string, { label: string; tone: Tone }> = {
+export const SEVERITY: Record<string, StatusInfo> = {
   low: { label: 'ต่ำ', tone: '' },
   medium: { label: 'ปานกลาง', tone: 'warn' },
   high: { label: 'สูง', tone: 'danger' },
   critical: { label: 'วิกฤต', tone: 'danger' },
 };
 
-export const ISSUE_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const ISSUE_STATUS: Record<string, StatusInfo> = {
   open: { label: 'เปิด', tone: 'danger' },
   in_progress: { label: 'กำลังแก้', tone: 'warn' },
   resolved: { label: 'แก้แล้ว', tone: 'ok' },
   closed: { label: 'ปิด', tone: '' },
 };
 
-export const PUNCH_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const PUNCH_STATUS: Record<string, StatusInfo> = {
   open: { label: 'ต้องแก้ไข', tone: 'danger' },
   fixed: { label: 'แก้แล้ว รอตรวจ', tone: 'warn' },
   verified: { label: 'ตรวจรับแล้ว', tone: 'ok' },
 };
 
-export const QC_RESULT: Record<string, { label: string; tone: Tone }> = {
+export const QC_RESULT: Record<string, StatusInfo> = {
   pending: { label: 'ยังตรวจไม่ครบ', tone: '' },
   pass: { label: 'ผ่าน', tone: 'ok' },
   fail: { label: 'ไม่ผ่าน', tone: 'danger' },
@@ -400,10 +401,7 @@ export class ProjectsApi {
   private readonly http = inject(HttpClient);
 
   list(f: { q?: string; status?: string; customerId?: string; page: number; size: number }): Observable<PageResult<ProjectRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    if (f.q) params = params.set('q', f.q);
-    if (f.status) params = params.set('status', f.status);
-    if (f.customerId) params = params.set('customerId', f.customerId);
+    const params = queryParams({ page: f.page, size: f.size, q: f.q, status: f.status, customerId: f.customerId });
     return this.http.get<PageResult<ProjectRow>>('/api/projects', { params });
   }
 
@@ -489,9 +487,7 @@ export class ProjectsApi {
   }
 
   progressReport(projectId: string, from?: string, to?: string): Observable<ProgressReport> {
-    let params = new HttpParams();
-    if (from) params = params.set('from', from);
-    if (to) params = params.set('to', to);
+    const params = queryParams({ from, to });
     return this.http.get<ProgressReport>(`/api/projects/${projectId}/progress-report`, { params });
   }
 }

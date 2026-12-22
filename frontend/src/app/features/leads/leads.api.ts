@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { queryParams } from '../../core/api/query-params';
 
 export type LeadStatus = 'new' | 'site_visit' | 'estimating' | 'quoted' | 'negotiating' | 'won' | 'lost';
 
@@ -86,17 +87,12 @@ export class LeadsApi {
   private readonly http = inject(HttpClient);
 
   board(q?: string, ownerId?: string): Observable<LeadRow[]> {
-    let params = new HttpParams();
-    if (q) params = params.set('q', q);
-    if (ownerId) params = params.set('ownerId', ownerId);
+    const params = queryParams({ q, ownerId });
     return this.http.get<LeadRow[]>('/api/leads/board', { params });
   }
 
   list(p: { q?: string; status?: string; customerId?: string; page: number; size: number }): Observable<PageResult<LeadRow>> {
-    let params = new HttpParams().set('page', p.page).set('size', p.size);
-    if (p.q) params = params.set('q', p.q);
-    if (p.status) params = params.set('status', p.status);
-    if (p.customerId) params = params.set('customerId', p.customerId);
+    const params = queryParams({ page: p.page, size: p.size, q: p.q, status: p.status, customerId: p.customerId });
     return this.http.get<PageResult<LeadRow>>('/api/leads', { params });
   }
 

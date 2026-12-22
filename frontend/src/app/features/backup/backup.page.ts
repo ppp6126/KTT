@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ThDatePipe } from '../../core/util/format';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { FileService, fileSize } from '../../shared/files';
 import { Notify } from '../../shared/notify.service';
 import { BackupApi, BackupRun, BackupSettings } from './backup.api';
@@ -70,8 +70,6 @@ export class BackupPage implements OnInit {
   }
 
   remove(r: BackupRun): void {
-    confirmAction(this.dialog, { title: 'ลบไฟล์สำรอง', message: `ลบ ${r.fileName ?? 'รายการนี้'}? ลบแล้วกู้คืนไม่ได้`, confirmText: 'ลบ', danger: true }).subscribe(
-      (ok) => ok && this.api.remove(r.id).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) }),
-    );
+    confirmThen(this.dialog, { title: 'ลบไฟล์สำรอง', message: `ลบ ${r.fileName ?? 'รายการนี้'}? ลบแล้วกู้คืนไม่ได้`, confirmText: 'ลบ', danger: true }, () => this.api.remove(r.id)).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) });
   }
 }

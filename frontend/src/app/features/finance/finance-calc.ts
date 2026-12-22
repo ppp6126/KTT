@@ -1,4 +1,4 @@
-import { round2 } from '../../core/util/money';
+import { lineAmount, percentOf, round2, sumOf } from '../../core/util/money';
 
 /** สูตรเอกสารการเงินฝั่งขาย (ต้องตรงกับ com.ktt.finance.FinanceCalculator) */
 export interface FinanceInput {
@@ -24,18 +24,16 @@ export interface FinanceResult {
   net: number;
 }
 
-const pct = (v: number, p: number) => round2((v * p) / 100);
-
 export function computeFinance(i: FinanceInput): FinanceResult {
-  const lineAmounts = i.lines.map((l) => round2((l.quantity || 0) * (l.unitPrice || 0)));
-  const subtotal = round2(lineAmounts.reduce((s, a) => s + a, 0));
+  const lineAmounts = i.lines.map((l) => lineAmount(l.quantity, l.unitPrice));
+  const subtotal = sumOf(lineAmounts, (a) => a);
   const discountAmount = round2(i.discountAmount || 0);
   const advanceDeduct = round2(i.advanceDeduct || 0);
   const taxable = round2(subtotal - discountAmount - advanceDeduct);
-  const vatAmount = i.vatEnabled ? pct(taxable, i.vatPct) : 0;
+  const vatAmount = i.vatEnabled ? percentOf(taxable, i.vatPct) : 0;
   const total = round2(taxable + vatAmount);
-  const retentionAmount = pct(taxable, i.retentionPct || 0);
-  const whtAmount = pct(taxable, i.whtPct || 0);
+  const retentionAmount = percentOf(taxable, i.retentionPct || 0);
+  const whtAmount = percentOf(taxable, i.whtPct || 0);
   return {
     lineAmounts,
     subtotal,
@@ -85,7 +83,7 @@ export function retentionReleaseVat(amount: number, pendingBase: number, pending
 /** เงินล่วงหน้าที่หักคืนในใบแจ้งหนี้งวดงาน (งวดสุดท้ายหักส่วนที่เหลือทั้งหมด) */
 export function advanceDeduction(base: number, advancePct: number, advanceBilled: number, deducted: number, isFinal: boolean): number {
   if (!(advancePct > 0)) return 0;
-  const portion = pct(base, advancePct);
+  const portion = percentOf(base, advancePct);
   if (!(advanceBilled > 0)) return portion;
   const remaining = Math.max(0, round2(advanceBilled - (deducted || 0)));
   return isFinal ? remaining : Math.min(portion, remaining);

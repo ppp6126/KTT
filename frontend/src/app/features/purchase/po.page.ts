@@ -10,18 +10,18 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
-import { errorMessage } from '../../core/api/api-error';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, addDaysIso, todayIso } from '../../core/util/format';
-import { MoneyPipe, QtyPipe, round2 } from '../../core/util/money';
+import { MoneyPipe, QtyPipe, lineAmount, round2, sumOf } from '../../core/util/money';
 import { AttachmentPanel } from '../../shared/attachment-panel';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { MaterialInput } from '../../shared/material-input';
 import { Notify } from '../../shared/notify.service';
 import { Options } from '../../shared/options';
 import { prompt } from '../../shared/prompt-dialog';
 import { ApApi } from '../ap/ap.api';
+import { closeOnSave } from '../../shared/dialog-save';
 import { PO_STATUS, Po, PoItem, PoSave, PurchaseApi } from './purchase.api';
 
 // ======================================================================= รับของ
@@ -52,13 +52,7 @@ export class ReceiveDialog {
       return;
     }
     this.busy.set(true);
-    this.api.receive(this.po.id, { receiveDate: this.date, deliveryNoteNo: this.deliveryNo || null, notes: this.notes || null, lines }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.receive(this.po.id, { receiveDate: this.date, deliveryNoteNo: this.deliveryNo || null, notes: this.notes || null, lines }).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -111,7 +105,7 @@ export class PoPage implements OnInit {
   readonly editable = computed(() => (this.po() ? this.po()!.canEdit : this.canWrite));
   readonly calc = computed(() => {
     this.version();
-    const subtotal = round2(this.m.items.reduce((s, i) => s + this.line(i), 0));
+    const subtotal = sumOf(this.m.items, (i) => this.line(i));
     const base = round2(subtotal - (Number(this.m.discountAmount) || 0));
     const vat = this.m.vatEnabled ? round2(base * 0.07) : 0;
     return { subtotal, vat, total: round2(base + vat) };
@@ -152,7 +146,7 @@ export class PoPage implements OnInit {
   }
 
   line(it: PoItem): number {
-    return round2((Number(it.quantity) || 0) * (Number(it.unitPrice) || 0));
+    return lineAmount(it.quantity, it.unitPrice);
   }
 
   touch(): void {
@@ -230,18 +224,16 @@ export class PoPage implements OnInit {
   }
 
   act(action: 'cancel' | 'close'): void {
-    confirmAction(this.dialog, {
+    confirmThen(this.dialog, {
       title: action === 'cancel' ? 'ยกเลิกใบสั่งซื้อ' : 'ปิดใบสั่งซื้อ',
       message: action === 'cancel' ? 'แจ้งผู้ขายด้วยว่ายกเลิกคำสั่งซื้อ' : 'รายการที่ยังไม่ได้รับจะไม่รับเพิ่มอีก',
       confirmText: action === 'cancel' ? 'ยกเลิกใบสั่งซื้อ' : 'ปิดใบสั่งซื้อ',
       danger: action === 'cancel',
-    }).subscribe((ok) => ok && this.api.poAction(this.po()!.id, action).subscribe({ next: (p) => this.apply(p), error: (e) => this.notify.error(e) }));
+    }, () => this.api.poAction(this.po()!.id, action)).subscribe({ next: (p) => this.apply(p), error: (e) => this.notify.error(e) });
   }
 
   remove(): void {
-    confirmAction(this.dialog, { title: 'ลบฉบับร่าง', message: this.po()!.docNo, confirmText: 'ลบ', danger: true }).subscribe(
-      (ok) => ok && this.api.deletePo(this.po()!.id).subscribe({ next: () => this.router.navigate(['/purchase']), error: (e) => this.notify.error(e) }),
-    );
+    confirmThen(this.dialog, { title: 'ลบฉบับร่าง', message: this.po()!.docNo, confirmText: 'ลบ', danger: true }, () => this.api.deletePo(this.po()!.id)).subscribe({ next: () => this.router.navigate(['/purchase']), error: (e) => this.notify.error(e) });
   }
 
   receive(): void {
@@ -257,9 +249,7 @@ export class PoPage implements OnInit {
   }
 
   voidGr(id: string): void {
-    confirmAction(this.dialog, { title: 'ยกเลิกใบรับสินค้า', message: 'สต็อกจะถูกหักคืน (ต้องยังไม่ถูกเบิกออก)', confirmText: 'ยกเลิกใบรับ', danger: true }).subscribe(
-      (ok) => ok && this.api.voidReceipt(id).subscribe({ next: (p) => this.apply(p), error: (e) => this.notify.error(e) }),
-    );
+    confirmThen(this.dialog, { title: 'ยกเลิกใบรับสินค้า', message: 'สต็อกจะถูกหักคืน (ต้องยังไม่ถูกเบิกออก)', confirmText: 'ยกเลิกใบรับ', danger: true }, () => this.api.voidReceipt(id)).subscribe({ next: (p) => this.apply(p), error: (e) => this.notify.error(e) });
   }
 
   bill(): void {

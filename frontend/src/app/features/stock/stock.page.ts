@@ -18,6 +18,7 @@ import { MaterialInput } from '../../shared/material-input';
 import { Notify } from '../../shared/notify.service';
 import { Options } from '../../shared/options';
 import { prompt } from '../../shared/prompt-dialog';
+import { closeOnSave } from '../../shared/dialog-save';
 import { LedgerRow, OnHand, STOCK_KIND, StockApi, StockDoc, StockDocSave, Warehouse } from './stock.api';
 
 // ======================================================================= สมุดคุมสินค้า
@@ -92,13 +93,7 @@ export class StockDocDialog {
         notes: this.m.notes || null,
         lines: lines.map((l) => ({ materialId: l.materialId!, qty: Number(l.qty), unitCost: l.unitCost === null || (l.unitCost as unknown) === '' ? null : Number(l.unitCost), note: l.note || null })),
       })
-      .subscribe({
-        next: (d) => this.ref.close(d),
-        error: (e) => {
-          this.busy.set(false);
-          this.error.set(errorMessage(e));
-        },
-      });
+      .subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 

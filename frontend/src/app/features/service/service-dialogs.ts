@@ -9,24 +9,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { map } from 'rxjs';
-import { errorMessage } from '../../core/api/api-error';
-import { todayIso } from '../../core/util/format';
+import { fromLocalInput, toLocalInput, todayIso } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
 import { CustomerPicker, Lookups } from '../../shared/lookups';
 import { ProjectRow, ProjectsApi } from '../projects/projects.api';
+import { closeOnSave } from '../../shared/dialog-save';
 import { SURVEY_METHOD, Survey, SurveySave, ServiceApi, TICKET_CATEGORY, TICKET_CHANNEL, TICKET_PRIORITY, Ticket, TicketSave } from './service.api';
 
-/** แปลง ISO → ค่าใน input datetime-local (เวลาเครื่อง) */
-export function toLocalInput(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-export function fromLocalInput(v: string): string | null {
-  return v ? new Date(v).toISOString() : null;
-}
 
 // ======================================================================= รับแจ้งซ่อม
 
@@ -74,13 +63,7 @@ export class TicketDialog {
   save(): void {
     this.busy.set(true);
     this.error.set(null);
-    this.api.save(this.t?.id ?? null, { ...this.m, reportedAt: fromLocalInput(this.reportedAt) }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.save(this.t?.id ?? null, { ...this.m, reportedAt: fromLocalInput(this.reportedAt) }).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -105,13 +88,7 @@ export class ScheduleDialog {
 
   save(): void {
     this.busy.set(true);
-    this.api.schedule(this.t.id, { assigneeId: this.assigneeId, appointmentAt: fromLocalInput(this.at), note: this.note || null }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.schedule(this.t.id, { assigneeId: this.assigneeId, appointmentAt: fromLocalInput(this.at), note: this.note || null }).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -135,13 +112,7 @@ export class ResolveDialog {
     this.busy.set(true);
     this.api
       .resolve(this.t.id, { resolution: this.m.resolution, laborCost: Number(this.m.laborCost) || 0, materialCost: Number(this.m.materialCost) || 0, chargeAmount: this.t.inWarranty ? 0 : Number(this.m.chargeAmount) || 0 })
-      .subscribe({
-        next: (r) => this.ref.close(r),
-        error: (e) => {
-          this.busy.set(false);
-          this.error.set(errorMessage(e));
-        },
-      });
+      .subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -192,12 +163,6 @@ export class SurveyDialog implements OnInit {
 
   save(): void {
     this.busy.set(true);
-    this.api.addSurvey(this.m).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.addSurvey(this.m).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }

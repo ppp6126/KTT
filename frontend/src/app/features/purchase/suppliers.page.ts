@@ -17,8 +17,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, TaxIdPipe, todayIso } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
 import { AttachmentPanel } from '../../shared/attachment-panel';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
+import { closeOnSave } from '../../shared/dialog-save';
 import { PurchaseApi, SUPPLIER_KIND, Supplier, SupplierRow, SupplierSave } from './purchase.api';
 
 @Component({
@@ -64,13 +65,7 @@ export class SupplierDialog {
     this.busy.set(true);
     this.error.set(null);
     const body = { ...this.m, code: this.m.code?.trim() || null, creditDays: Number(this.m.creditDays) || 0 };
-    this.api.saveSupplier(this.s?.id ?? null, body).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.saveSupplier(this.s?.id ?? null, body).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 
   evaluate(): void {
@@ -81,10 +76,7 @@ export class SupplierDialog {
   }
 
   remove(): void {
-    confirmAction(this.dialog, { title: 'ลบผู้ขาย', message: `ลบ ${this.s!.name}`, confirmText: 'ลบ', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.deleteSupplier(this.s!.id).subscribe({ next: () => this.ref.close('deleted'), error: (e) => this.error.set(errorMessage(e)) });
-    });
+    confirmThen(this.dialog, { title: 'ลบผู้ขาย', message: `ลบ ${this.s!.name}`, confirmText: 'ลบ', danger: true }, () => this.api.deleteSupplier(this.s!.id)).subscribe({ next: () => this.ref.close('deleted'), error: (e) => this.error.set(errorMessage(e)) });
   }
 }
 

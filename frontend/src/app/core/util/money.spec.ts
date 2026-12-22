@@ -1,4 +1,4 @@
-import { bahtText, round2 } from './money';
+import { bahtText, lineAmount, percentOf, round2, sumOf } from './money';
 
 describe('bahtText', () => {
   it('อ่านตัวเลขตามตัวอย่างใบเสนอราคาของบริษัท', () => {
@@ -24,5 +24,40 @@ describe('bahtText', () => {
   it('round2 แบบ HALF_UP', () => {
     expect(round2(1.005)).toBe(1.01);
     expect(round2(84392.22)).toBe(84392.22);
+  });
+});
+
+describe('percentOf', () => {
+  it('คิดเปอร์เซ็นต์แล้วปัด 2 ตำแหน่งแบบ HALF_UP', () => {
+    expect(percentOf(1000, 7)).toBe(70);
+    expect(percentOf(333.33, 3)).toBe(10);
+    expect(percentOf(100.5, 1)).toBe(1.01);
+  });
+
+  it('ร้อยละ 0 ได้ 0', () => {
+    expect(percentOf(1234.56, 0)).toBe(0);
+  });
+});
+
+describe('lineAmount', () => {
+  it('จำนวน × ราคาต่อหน่วย ปัด 2 ตำแหน่ง', () => {
+    expect(lineAmount(3, 33.335)).toBe(100.01);
+  });
+
+  it('รับค่าจากช่องกรอก (string, ว่าง, null) เป็น 0 เมื่อไม่ใช่ตัวเลข', () => {
+    expect(lineAmount('2', '10.5')).toBe(21);
+    expect(lineAmount('', 10)).toBe(0);
+    expect(lineAmount(5, null)).toBe(0);
+    expect(lineAmount('abc', 10)).toBe(0);
+  });
+});
+
+describe('sumOf', () => {
+  it('รวมค่าที่ได้จากแต่ละรายการแล้วปัด 2 ตำแหน่ง', () => {
+    expect(sumOf([{ a: 0.1 }, { a: 0.2 }], (x) => x.a)).toBe(0.3);
+  });
+
+  it('รายการว่างได้ 0', () => {
+    expect(sumOf([] as number[], (x) => x)).toBe(0);
   });
 });

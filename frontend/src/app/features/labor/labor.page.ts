@@ -13,13 +13,14 @@ import { errorMessage } from '../../core/api/api-error';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, addDaysIso, thDateShort, todayIso } from '../../core/util/format';
-import { MoneyPipe, QtyPipe, round2 } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { MoneyPipe, QtyPipe, round2, sumOf } from '../../core/util/money';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { Options } from '../../shared/options';
 import { prompt } from '../../shared/prompt-dialog';
 import { PurchaseApi } from '../purchase/purchase.api';
 import { Entry, SubcontractApi, WageLine, WagePayment, Worker } from '../subcontract/subcontract.api';
+import { closeOnSave } from '../../shared/dialog-save';
 
 const DOW = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 
@@ -77,7 +78,7 @@ export class WageDialog implements OnInit {
   private readonly ref = inject(MatDialogRef<WageDialog, WagePayment>);
   readonly projects = toSignal(inject(Options).projects(), { initialValue: [] });
   readonly lines = signal<WageLine[]>([]);
-  readonly total = computed(() => round2(this.lines().reduce((s, l) => s + l.amount, 0)));
+  readonly total = computed(() => sumOf(this.lines(), (l) => l.amount));
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   from = addDaysIso(todayIso(), -13);
@@ -96,13 +97,7 @@ export class WageDialog implements OnInit {
 
   save(): void {
     this.busy.set(true);
-    this.api.createWagePayment({ from: this.from, to: this.to, projectId: this.projectId, notes: this.notes || null }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.createWagePayment({ from: this.from, to: this.to, projectId: this.projectId, notes: this.notes || null }).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -150,7 +145,7 @@ export class LaborPage implements OnInit {
   });
   readonly sheetWage = computed(() => {
     this.version();
-    return round2(this.sheetWorkers().reduce((s, w) => s + this.rowWage(w), 0));
+    return sumOf(this.sheetWorkers(), (w) => this.rowWage(w));
   });
 
   ngOnInit(): void {
@@ -292,15 +287,12 @@ export class LaborPage implements OnInit {
   }
 
   voidWage(p: WagePayment): void {
-    confirmAction(this.dialog, { title: 'ยกเลิกใบสรุปค่าแรง', message: `ยกเลิก ${p.docNo}? วันทำงานจะกลับมาแก้ไขได้`, confirmText: 'ยกเลิกเอกสาร', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.wageAction(p.id, 'void').subscribe({
-        next: () => {
-          this.loadPayments();
-          this.loadSheet();
-        },
-        error: (e) => this.notify.error(e),
-      });
+    confirmThen(this.dialog, { title: 'ยกเลิกใบสรุปค่าแรง', message: `ยกเลิก ${p.docNo}? วันทำงานจะกลับมาแก้ไขได้`, confirmText: 'ยกเลิกเอกสาร', danger: true }, () => this.api.wageAction(p.id, 'void')).subscribe({
+      next: () => {
+        this.loadPayments();
+        this.loadSheet();
+      },
+      error: (e) => this.notify.error(e),
     });
   }
 }

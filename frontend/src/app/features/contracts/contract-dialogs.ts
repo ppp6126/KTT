@@ -7,9 +7,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { errorMessage } from '../../core/api/api-error';
 import { todayIso } from '../../core/util/format';
 import { MoneyPipe, round2 } from '../../core/util/money';
+import { closeOnSave } from '../../shared/dialog-save';
 import { Contract, ContractUpdate, ContractsApi, FromQuotation, Milestone } from './contracts.api';
 
 const STYLES = `
@@ -113,13 +113,7 @@ export class FromQuotationDialog {
       return;
     }
     this.busy.set(true);
-    this.api.fromQuotation(body).subscribe({
-      next: (c) => this.ref.close(c),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.fromQuotation(body).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -183,12 +177,6 @@ export class ContractEditDialog {
       signedAt: m.signedAt || null,
     };
     this.busy.set(true);
-    this.api.update(this.c.id, body).subscribe({
-      next: (c) => this.ref.close(c),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.update(this.c.id, body).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }

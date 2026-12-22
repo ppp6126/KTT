@@ -12,12 +12,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../core/api/api-error';
-import { addDaysIso, thDateLong, todayIso } from '../../core/util/format';
+import { addDaysIso, fromLocalInput, shiftMonth, thDateLong, toLocalInput, todayIso } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { Options } from '../../shared/options';
-import { fromLocalInput, toLocalInput } from '../service/service-dialogs';
 import { CAL_SOURCES, CalEvent, CalEventSave, CalItem, CalendarApi, EVENT_KIND } from './calendar.api';
 
 const TH_MONTH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
@@ -83,10 +82,7 @@ export class EventDialog {
   }
 
   remove(): void {
-    confirmAction(this.dialog, { title: 'ลบนัดหมาย', message: `ลบ "${this.e!.title}"?`, confirmText: 'ลบ', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.remove(this.e!.id).subscribe({ next: () => this.ref.close(true), error: (err) => this.error.set(errorMessage(err)) });
-    });
+    confirmThen(this.dialog, { title: 'ลบนัดหมาย', message: `ลบ "${this.e!.title}"?`, confirmText: 'ลบ', danger: true }, () => this.api.remove(this.e!.id)).subscribe({ next: () => this.ref.close(true), error: (err) => this.error.set(errorMessage(err)) });
   }
 }
 
@@ -174,9 +170,7 @@ export class CalendarPage implements OnInit {
   }
 
   shift(n: number): void {
-    const [y, m] = this.month().split('-').map(Number);
-    const d = new Date(y, m - 1 + n, 1);
-    this.month.set(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    this.month.set(shiftMonth(this.month(), n));
     this.selected.set(this.month() === this.today.slice(0, 7) ? this.today : this.month() + '-01');
     this.load();
   }

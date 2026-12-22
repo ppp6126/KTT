@@ -2,10 +2,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
-type Tone = '' | 'ok' | 'warn' | 'danger';
-
-export const TICKET_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const TICKET_STATUS: Record<string, StatusInfo> = {
   open: { label: 'รับแจ้ง', tone: 'warn' },
   scheduled: { label: 'นัดหมายแล้ว', tone: 'warn' },
   in_progress: { label: 'กำลังซ่อม', tone: 'warn' },
@@ -24,7 +24,7 @@ export const TICKET_CATEGORY: Record<string, string> = {
   other: 'อื่น ๆ',
 };
 
-export const TICKET_PRIORITY: Record<string, { label: string; tone: Tone }> = {
+export const TICKET_PRIORITY: Record<string, StatusInfo> = {
   low: { label: 'ต่ำ', tone: '' },
   normal: { label: 'ปกติ', tone: '' },
   high: { label: 'สูง', tone: 'warn' },
@@ -35,7 +35,7 @@ export const TICKET_CHANNEL: Record<string, string> = { phone: 'โทรศั�
 
 export const SURVEY_METHOD: Record<string, string> = { phone: 'โทรสอบถาม', visit: 'เยี่ยมลูกค้า', paper: 'แบบสอบถามกระดาษ', line: 'LINE', other: 'อื่น ๆ' };
 
-export const WARRANTY_STATE: Record<string, { label: string; tone: Tone }> = {
+export const WARRANTY_STATE: Record<string, StatusInfo> = {
   active: { label: 'อยู่ในประกัน', tone: 'ok' },
   expiring: { label: 'ใกล้หมดประกัน', tone: 'warn' },
   expired: { label: 'หมดประกัน', tone: '' },
@@ -189,8 +189,7 @@ export class ServiceApi {
   private readonly http = inject(HttpClient);
 
   tickets(f: { status?: string; projectId?: string; q?: string; page: number; size: number }): Observable<PageResult<TicketRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    for (const k of ['status', 'projectId', 'q'] as const) if (f[k]) params = params.set(k, f[k]!);
+    const params = queryParams({ page: f.page, size: f.size, status: f.status, projectId: f.projectId, q: f.q });
     return this.http.get<PageResult<TicketRow>>('/api/service/tickets', { params });
   }
 
@@ -223,8 +222,7 @@ export class ServiceApi {
   }
 
   warranties(state?: string): Observable<WarrantyRow[]> {
-    let params = new HttpParams();
-    if (state) params = params.set('state', state);
+    const params = queryParams({ state });
     return this.http.get<WarrantyRow[]>('/api/service/warranties', { params });
   }
 
@@ -233,8 +231,7 @@ export class ServiceApi {
   }
 
   surveys(f: { projectId?: string; from?: string; to?: string } = {}): Observable<Survey[]> {
-    let params = new HttpParams();
-    for (const k of ['projectId', 'from', 'to'] as const) if (f[k]) params = params.set(k, f[k]!);
+    const params = queryParams({ projectId: f.projectId, from: f.from, to: f.to });
     return this.http.get<Survey[]>('/api/service/surveys', { params });
   }
 

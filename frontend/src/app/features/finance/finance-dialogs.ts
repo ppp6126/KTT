@@ -7,10 +7,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { errorMessage } from '../../core/api/api-error';
 import { ThDatePipe, addDaysIso, todayIso } from '../../core/util/format';
-import { MoneyPipe, round2 } from '../../core/util/money';
+import { MoneyPipe, percentOf, round2, sumOf } from '../../core/util/money';
 import { CustomerPicker } from '../../shared/lookups';
+import { closeOnSave } from '../../shared/dialog-save';
 import { DOC_TYPE, FinanceApi, PAY_METHOD, SalesDoc, SalesDocRow } from './finance.api';
 
 const STYLES = `
@@ -78,13 +78,7 @@ export class PaymentDialog {
         retentionAmount: Number(this.m.retentionAmount) || 0,
         notes: this.m.notes || null,
       })
-      .subscribe({
-        next: (r) => this.ref.close(r),
-        error: (e) => {
-          this.busy.set(false);
-          this.error.set(errorMessage(e));
-        },
-      });
+      .subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -115,7 +109,7 @@ export class BillingNoteDialog {
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly selectedTotal = computed(() =>
-    round2(this.invoices().filter((r) => this.sel().has(r.id)).reduce((s, r) => s + (r.outstanding ?? 0), 0)),
+    sumOf(this.invoices().filter((r) => this.sel().has(r.id)), (r) => r.outstanding ?? 0),
   );
   docDate = todayIso();
   dueDate = addDaysIso(todayIso(), 30);
@@ -149,13 +143,7 @@ export class BillingNoteDialog {
     this.error.set(null);
     this.api
       .billingNote({ customerId: this.customerId()!, docDate: this.docDate, dueDate: this.dueDate || null, notes: this.notes || null, invoiceIds: [...this.sel()] })
-      .subscribe({
-        next: (d) => this.ref.close(d),
-        error: (e) => {
-          this.busy.set(false);
-          this.error.set(errorMessage(e));
-        },
-      });
+      .subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -179,19 +167,13 @@ export class CreditNoteDialog {
     this.v();
     return round2(this.d.taxableAmount - (Number(this.m.correctAmount) || 0));
   });
-  readonly vat = computed(() => (this.d.vatEnabled ? round2((this.diff() * this.d.vatPct) / 100) : 0));
+  readonly vat = computed(() => (this.d.vatEnabled ? percentOf(this.diff(), this.d.vatPct) : 0));
 
   save(): void {
     this.busy.set(true);
     this.error.set(null);
     this.api
       .creditNote({ refDocId: this.d.id, docDate: this.m.docDate, correctAmount: Number(this.m.correctAmount) || 0, reason: this.m.reason.trim(), notes: null })
-      .subscribe({
-        next: (r) => this.ref.close(r),
-        error: (e) => {
-          this.busy.set(false);
-          this.error.set(errorMessage(e));
-        },
-      });
+      .subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }

@@ -1,8 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-
-type Tone = '' | 'ok' | 'warn' | 'danger';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
 export const PERMIT_KIND: Record<string, string> = {
   company_license: 'ใบอนุญาตบริษัท',
@@ -14,7 +14,7 @@ export const PERMIT_KIND: Record<string, string> = {
   other: 'อื่น ๆ',
 };
 
-export const PERMIT_STATE: Record<string, { label: string; tone: Tone }> = {
+export const PERMIT_STATE: Record<string, StatusInfo> = {
   ok: { label: 'ปกติ', tone: 'ok' },
   soon: { label: 'ใกล้หมดอายุ', tone: 'warn' },
   expired: { label: 'หมดอายุแล้ว', tone: 'danger' },
@@ -64,8 +64,7 @@ export class PermitsApi {
   private readonly http = inject(HttpClient);
 
   list(f: { filter?: string; projectId?: string; kind?: string; q?: string }): Observable<Permit[]> {
-    let params = new HttpParams();
-    for (const k of ['filter', 'projectId', 'kind', 'q'] as const) if (f[k]) params = params.set(k, f[k]!);
+    const params = queryParams({ filter: f.filter, projectId: f.projectId, kind: f.kind, q: f.q });
     return this.http.get<Permit[]>('/api/permits', { params });
   }
 

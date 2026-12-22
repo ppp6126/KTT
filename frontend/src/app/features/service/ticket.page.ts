@@ -10,7 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
 import { AttachmentPanel } from '../../shared/attachment-panel';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
 import { ResolveDialog, ScheduleDialog, SurveyDialog, TicketDialog } from './service-dialogs';
@@ -102,8 +102,6 @@ export class TicketPage implements OnInit {
   }
 
   remove(): void {
-    confirmAction(this.dialog, { title: 'ลบงานแจ้งซ่อม', message: 'ใช้กรณีบันทึกผิดเท่านั้น', confirmText: 'ลบ', danger: true }).subscribe(
-      (ok) => ok && this.api.remove(this.id()).subscribe({ next: () => this.router.navigateByUrl('/service/tickets'), error: (e) => this.notify.error(e) }),
-    );
+    confirmThen(this.dialog, { title: 'ลบงานแจ้งซ่อม', message: 'ใช้กรณีบันทึกผิดเท่านั้น', confirmText: 'ลบ', danger: true }, () => this.api.remove(this.id())).subscribe({ next: () => this.router.navigateByUrl('/service/tickets'), error: (e) => this.notify.error(e) });
   }
 }

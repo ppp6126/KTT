@@ -11,7 +11,7 @@ import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, todayIso } from '../../core/util/format';
 import { MoneyPipe, round2 } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
 import { Contract, ContractsApi, VO_STATUS, Vo, VoItem, VoSave } from './contracts.api';
@@ -172,9 +172,6 @@ export class ChangeOrderPage implements OnInit {
   }
 
   cancelVo(): void {
-    confirmAction(this.dialog, { title: 'ยกเลิกงานเพิ่ม-ลด', message: `ยกเลิก ${this.vo()!.docNo}`, confirmText: 'ยกเลิก VO', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.voAction(this.vo()!.id, 'cancel').subscribe({ next: (v) => this.apply(v), error: (e) => this.notify.error(e) });
-    });
+    confirmThen(this.dialog, { title: 'ยกเลิกงานเพิ่ม-ลด', message: `ยกเลิก ${this.vo()!.docNo}`, confirmText: 'ยกเลิก VO', danger: true }, () => this.api.voAction(this.vo()!.id, 'cancel')).subscribe({ next: (v) => this.apply(v), error: (e) => this.notify.error(e) });
   }
 }

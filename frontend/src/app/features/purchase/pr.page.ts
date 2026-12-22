@@ -10,14 +10,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
-import { errorMessage } from '../../core/api/api-error';
 import { ThDatePipe, todayIso } from '../../core/util/format';
-import { MoneyPipe, QtyPipe, round2 } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { MoneyPipe, QtyPipe, round2, sumOf } from '../../core/util/money';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { MaterialInput } from '../../shared/material-input';
 import { Notify } from '../../shared/notify.service';
 import { Options } from '../../shared/options';
 import { prompt } from '../../shared/prompt-dialog';
+import { closeOnSave } from '../../shared/dialog-save';
 import { PR_STATUS, Pr, PrItem, PrSave, PurchaseApi, Quote, QuoteSave } from './purchase.api';
 
 // ======================================================================= บันทึกราคาจากผู้ขาย
@@ -48,7 +48,7 @@ export class QuoteDialog {
   };
   readonly total = computed(() => {
     this.v();
-    return round2(this.data.items.reduce((s, it) => s + this.line(it), 0));
+    return sumOf(this.data.items, (it) => this.line(it));
   });
 
   line(it: PrItem): number {
@@ -73,13 +73,7 @@ export class QuoteDialog {
         creditDays: this.m.creditDays === null || (this.m.creditDays as unknown) === '' ? null : Number(this.m.creditDays),
         notes: this.m.notes || null,
       })
-      .subscribe({
-        next: (r) => this.ref.close(r),
-        error: (e) => {
-          this.busy.set(false);
-          this.error.set(errorMessage(e));
-        },
-      });
+      .subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -115,7 +109,7 @@ export class PrPage implements OnInit {
   readonly editable = computed(() => (this.pr() ? this.pr()!.canEdit : true));
   readonly estTotal = computed(() => {
     this.version();
-    return round2(this.m.items.reduce((s, i) => s + (Number(i.quantity) || 0) * (Number(i.estUnitPrice) || 0), 0));
+    return sumOf(this.m.items, (i) => (Number(i.quantity) || 0) * (Number(i.estUnitPrice) || 0));
   });
   /** ผู้เสนอราคาต่ำสุดของแต่ละรายการ (เทียบแบบก่อน VAT) */
   readonly best = computed(() => {
@@ -232,9 +226,7 @@ export class PrPage implements OnInit {
   }
 
   cancel(): void {
-    confirmAction(this.dialog, { title: 'ยกเลิกใบขอซื้อ', message: this.pr()!.docNo, confirmText: 'ยกเลิก', danger: true }).subscribe((ok) => {
-      if (ok) this.api.prAction(this.pr()!.id, 'cancel').subscribe({ next: (p) => this.apply(p), error: (e) => this.notify.error(e) });
-    });
+    confirmThen(this.dialog, { title: 'ยกเลิกใบขอซื้อ', message: this.pr()!.docNo, confirmText: 'ยกเลิก', danger: true }, () => this.api.prAction(this.pr()!.id, 'cancel')).subscribe({ next: (p) => this.apply(p), error: (e) => this.notify.error(e) });
   }
 
   addQuote(q: Quote | null): void {
@@ -249,13 +241,10 @@ export class PrPage implements OnInit {
   }
 
   order(q: Quote): void {
-    confirmAction(this.dialog, {
+    confirmThen(this.dialog, {
       title: 'สร้างใบสั่งซื้อ',
       message: `สั่งซื้อจาก ${q.supplierName} ยอดก่อน VAT ${q.totalExVat.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท (สร้างเป็นฉบับร่างให้ตรวจก่อนส่ง)`,
       confirmText: 'สร้างใบสั่งซื้อ',
-    }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.orderFromQuote(this.pr()!.id, q.id).subscribe({ next: (po) => this.router.navigate(['/purchase/orders', po.id]), error: (e) => this.notify.error(e) });
-    });
+    }, () => this.api.orderFromQuote(this.pr()!.id, q.id)).subscribe({ next: (po) => this.router.navigate(['/purchase/orders', po.id]), error: (e) => this.notify.error(e) });
   }
 }

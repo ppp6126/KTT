@@ -10,18 +10,18 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
-import { errorMessage } from '../../core/api/api-error';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, todayIso } from '../../core/util/format';
-import { MoneyPipe, round2 } from '../../core/util/money';
+import { MoneyPipe, percentOf, round2 } from '../../core/util/money';
 import { AttachmentPanel } from '../../shared/attachment-panel';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { Options } from '../../shared/options';
 import { prompt } from '../../shared/prompt-dialog';
 import { BILL_STATUS } from '../ap/ap.api';
 import { PurchaseApi } from '../purchase/purchase.api';
+import { closeOnSave } from '../../shared/dialog-save';
 import { CLAIM_STATUS, SC_STATUS, Sc, ScRow, ScSave, SubcontractApi } from './subcontract.api';
 
 // ======================================================================= ฟอร์มสัญญาจ้างช่วง
@@ -57,13 +57,7 @@ export class ScDialog {
 
   save(): void {
     this.busy.set(true);
-    this.api.save(this.sc?.id ?? null, { ...this.m, amount: Number(this.m.amount) || 0, retentionPct: Number(this.m.retentionPct) || 0, endDate: this.m.endDate || null, scope: this.m.scope || null, notes: this.m.notes || null }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.save(this.sc?.id ?? null, { ...this.m, amount: Number(this.m.amount) || 0, retentionPct: Number(this.m.retentionPct) || 0, endDate: this.m.endDate || null, scope: this.m.scope || null, notes: this.m.notes || null }).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -130,20 +124,14 @@ export class ClaimDialog {
     if (p > 0) this.m.amount = Math.max(0, round2((this.sc.amount * p) / 100 - this.sc.claimed));
   }
 
-  ret = () => round2((Number(this.m.amount) * this.sc.retentionPct) / 100);
-  wht = () => round2((Number(this.m.amount) * this.sc.whtPct) / 100);
-  vat = () => (this.sc.vatEnabled ? round2((Number(this.m.amount) * this.sc.vatPct) / 100) : 0);
+  ret = () => percentOf(Number(this.m.amount), this.sc.retentionPct);
+  wht = () => percentOf(Number(this.m.amount), this.sc.whtPct);
+  vat = () => (this.sc.vatEnabled ? percentOf(Number(this.m.amount), this.sc.vatPct) : 0);
   net = () => round2(Number(this.m.amount) + this.vat() - this.ret() - this.wht());
 
   save(): void {
     this.busy.set(true);
-    this.api.addClaim(this.sc.id, { ...this.m, amount: Number(this.m.amount), progressPct: this.m.progressPct === null || (this.m.progressPct as unknown) === '' ? null : Number(this.m.progressPct) }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.addClaim(this.sc.id, { ...this.m, amount: Number(this.m.amount), progressPct: this.m.progressPct === null || (this.m.progressPct as unknown) === '' ? null : Number(this.m.progressPct) }).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -189,9 +177,7 @@ export class SubcontractPage implements OnInit {
 
   setStatus(status: string): void {
     const labels: Record<string, string> = { active: 'เริ่มงาน', completed: 'ปิดงาน', cancelled: 'ยกเลิกสัญญา' };
-    confirmAction(this.dialog, { title: labels[status], message: `ยืนยัน${labels[status]} ${this.sc()!.docNo}?`, confirmText: labels[status], danger: status === 'cancelled' }).subscribe(
-      (ok) => ok && this.api.status(this.id(), status).subscribe(this.apply),
-    );
+    confirmThen(this.dialog, { title: labels[status], message: `ยืนยัน${labels[status]} ${this.sc()!.docNo}?`, confirmText: labels[status], danger: status === 'cancelled' }, () => this.api.status(this.id(), status)).subscribe(this.apply);
   }
 
   claim(s: Sc): void {
@@ -202,22 +188,17 @@ export class SubcontractPage implements OnInit {
   }
 
   approve(claimId: string): void {
-    confirmAction(this.dialog, { title: 'ตรวจรับงาน', message: 'ยืนยันตรวจรับงวดนี้ ระบบจะตั้งหนี้ให้ฝ่ายบัญชีและบันทึกเป็นต้นทุนโครงการ', confirmText: 'ตรวจรับ' }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.approveClaim(this.id(), claimId).subscribe({
-        next: (s) => {
-          this.sc.set(s);
-          this.notify.ok('ตรวจรับและตั้งหนี้แล้ว');
-        },
-        error: (e) => this.notify.error(e),
-      });
+    confirmThen(this.dialog, { title: 'ตรวจรับงาน', message: 'ยืนยันตรวจรับงวดนี้ ระบบจะตั้งหนี้ให้ฝ่ายบัญชีและบันทึกเป็นต้นทุนโครงการ', confirmText: 'ตรวจรับ' }, () => this.api.approveClaim(this.id(), claimId)).subscribe({
+      next: (s) => {
+        this.sc.set(s);
+        this.notify.ok('ตรวจรับและตั้งหนี้แล้ว');
+      },
+      error: (e) => this.notify.error(e),
     });
   }
 
   removeClaim(claimId: string): void {
-    confirmAction(this.dialog, { title: 'ลบงวดเบิก', message: 'ลบงวดที่ยังไม่ตรวจรับนี้?', confirmText: 'ลบ', danger: true }).subscribe(
-      (ok) => ok && this.api.deleteClaim(this.id(), claimId).subscribe(this.apply),
-    );
+    confirmThen(this.dialog, { title: 'ลบงวดเบิก', message: 'ลบงวดที่ยังไม่ตรวจรับนี้?', confirmText: 'ลบ', danger: true }, () => this.api.deleteClaim(this.id(), claimId)).subscribe(this.apply);
   }
 
   release(s: Sc): void {
