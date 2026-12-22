@@ -41,7 +41,7 @@ public final class FinanceCalculator {
         List<BigDecimal> amounts = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
         for (Line l : in.lines()) {
-            BigDecimal a = Money.round2(Money.z(l.quantity()).multiply(Money.z(l.unitPrice())));
+            BigDecimal a = Money.times(l.quantity(), l.unitPrice());
             amounts.add(a);
             subtotal = subtotal.add(a);
         }

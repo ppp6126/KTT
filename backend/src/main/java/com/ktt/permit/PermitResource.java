@@ -95,9 +95,7 @@ public class PermitResource {
 
         @Override
         public void check(UUID ownerId, boolean write) {
-            if (!currentUser.can(write ? Perm.PERMIT_WRITE : Perm.PERMIT_READ) && !currentUser.can(Perm.PERMIT_WRITE)) {
-                throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูเอกสารนี้");
-            }
+            currentUser.requireAny("คุณไม่มีสิทธิ์ดูเอกสารนี้", write ? Perm.PERMIT_WRITE : Perm.PERMIT_READ, Perm.PERMIT_WRITE);
             if (Permit.findById(ownerId) == null) {
                 throw ApiException.notFound("ไม่พบเอกสาร");
             }

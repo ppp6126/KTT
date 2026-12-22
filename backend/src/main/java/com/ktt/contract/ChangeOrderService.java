@@ -130,16 +130,14 @@ public class ChangeOrderService {
 
     @Transactional
     public VoDto decide(UUID id, boolean approve, String comment, boolean createMilestone) {
-        if (!currentUser.can(Perm.CONTRACT_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์อนุมัติงานเพิ่ม-ลด");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์อนุมัติงานเพิ่ม-ลด", Perm.CONTRACT_APPROVE);
         ChangeOrder v = requireVisible(id);
         if (!"pending_approval".equals(v.status)) {
             throw ApiException.conflict("invalid_status", "งานเพิ่ม-ลดนี้ไม่ได้รออนุมัติ");
         }
         Approval a = Approval.latestFor("change_order", v.id);
         UUID requester = a == null ? v.createdBy : a.requestedBy;
-        if (requester != null && requester.equals(currentUser.id()) && !isOwner()) {
+        if (requester != null && requester.equals(currentUser.id()) && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติคำขอของตัวเองไม่ได้");
         }
         v.status = approve ? "approved" : "rejected";
@@ -275,11 +273,6 @@ public class ChangeOrderService {
         v.amount = Money.round2(total);
         v.costAmount = hasCost ? Money.round2(costTotal) : null;
         return out;
-    }
-
-    private boolean isOwner() {
-        com.ktt.auth.User u = com.ktt.auth.User.findById(currentUser.id());
-        return u != null && "owner".equals(u.role.code);
     }
 
     VoDto toDto(ChangeOrder v) {

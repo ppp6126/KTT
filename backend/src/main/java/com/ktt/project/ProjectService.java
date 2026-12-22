@@ -2,6 +2,8 @@ package com.ktt.project;
 
 import com.ktt.audit.AuditService;
 import com.ktt.common.ApiException;
+import com.ktt.common.DateRanges;
+import com.ktt.common.IdNames;
 import com.ktt.common.PageResult;
 import com.ktt.common.SqlValues;
 import com.ktt.common.UserNames;
@@ -101,9 +103,7 @@ public class ProjectService {
     @Transactional(Transactional.TxType.MANDATORY)
     public Project requireReportable(UUID id) {
         Project p = requireVisible(id);
-        if (!currentUser.can(Perm.SITE_REPORT) && !currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์บันทึกข้อมูลหน้างาน");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์บันทึกข้อมูลหน้างาน", Perm.SITE_REPORT, Perm.PROJECT_WRITE);
         if (Set.of("completed", "cancelled").contains(p.status) && !currentUser.can(Perm.PROJECT_WRITE)) {
             throw ApiException.conflict("project_closed", "โครงการปิดแล้ว");
         }
@@ -112,9 +112,7 @@ public class ProjectService {
 
     @Transactional(Transactional.TxType.MANDATORY)
     public Project requireWritable(UUID id) {
-        if (!currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขโครงการ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขโครงการ", Perm.PROJECT_WRITE);
         return requireVisible(id);
     }
 
@@ -141,6 +139,16 @@ public class ProjectService {
         }
         if (out.isEmpty()) {
             out.add(new UUID(0, 0));
+        }
+        return out;
+    }
+
+    /** map id → รหัสโครงการ ในคิวรีเดียว (ข้าม null และโครงการที่ถูกลบ) */
+    public Map<UUID, String> codesById(List<UUID> ids) {
+        Map<UUID, String> out = new HashMap<>();
+        List<UUID> list = ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (!list.isEmpty()) {
+            Project.<Project>list("id in ?1", list).forEach(p -> out.put(p.id, p.code));
         }
         return out;
     }
@@ -194,9 +202,7 @@ public class ProjectService {
 
     @Transactional
     public ProjectDto create(SaveRequest req) {
-        if (!currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์สร้างโครงการ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์สร้างโครงการ", Perm.PROJECT_WRITE);
         Project p = new Project();
         p.code = docNumbers.next(prefix("project", "PJ"), DocNumberService.today());
         p.createdBy = currentUser.id();
@@ -258,12 +264,8 @@ public class ProjectService {
     }
 
     private void apply(Project p, SaveRequest req) {
-        if (req.plannedStart() != null && req.plannedEnd() != null && req.plannedEnd().isBefore(req.plannedStart())) {
-            throw ApiException.badRequest("invalid_dates", "วันสิ้นสุดตามแผนต้องไม่ก่อนวันเริ่ม");
-        }
-        if (req.actualStart() != null && req.actualEnd() != null && req.actualEnd().isBefore(req.actualStart())) {
-            throw ApiException.badRequest("invalid_dates", "วันแล้วเสร็จจริงต้องไม่ก่อนวันเริ่มจริง");
-        }
+        DateRanges.requireNotBefore(req.plannedStart(), req.plannedEnd(), "invalid_dates", "วันสิ้นสุดตามแผนต้องไม่ก่อนวันเริ่ม");
+        DateRanges.requireNotBefore(req.actualStart(), req.actualEnd(), "invalid_dates", "วันแล้วเสร็จจริงต้องไม่ก่อนวันเริ่มจริง");
         Customer c = Customer.findById(req.customerId());
         if (c == null) {
             throw ApiException.badRequest("invalid_customer", "ไม่พบลูกค้า");
@@ -346,9 +348,7 @@ public class ProjectService {
             if (byKey.containsKey(in.key())) {
                 throw ApiException.badRequest("duplicate_key", "รหัสงานซ้ำ: " + in.key());
             }
-            if (in.plannedStart() != null && in.plannedEnd() != null && in.plannedEnd().isBefore(in.plannedStart())) {
-                throw ApiException.badRequest("invalid_dates", "งาน \"" + in.name() + "\" วันสิ้นสุดก่อนวันเริ่ม");
-            }
+            DateRanges.requireNotBefore(in.plannedStart(), in.plannedEnd(), "invalid_dates", "งาน \"" + in.name() + "\" วันสิ้นสุดก่อนวันเริ่ม");
             ProjectTask t;
             if (in.id() != null) {
                 t = existing.get(in.id());
@@ -680,16 +680,7 @@ public class ProjectService {
     }
 
     private Map<UUID, String> customerNames(List<UUID> ids) {
-        Map<UUID, String> out = new HashMap<>();
-        Set<UUID> unique = new HashSet<>(ids);
-        unique.remove(null);
-        if (unique.isEmpty()) {
-            return out;
-        }
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select id, name from customers where id in (:ids)").setParameter("ids", unique).getResultList();
-        rows.forEach(r -> out.put(SqlValues.uuid(r[0]), (String) r[1]));
-        return out;
+        return IdNames.load("select id, name from customers where id in (:ids)", ids);
     }
 
     private Map<UUID, BigDecimal> contractAmounts(List<UUID> projectIds) {

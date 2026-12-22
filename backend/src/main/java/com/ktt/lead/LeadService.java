@@ -5,6 +5,7 @@ import com.ktt.audit.AuditService;
 import com.ktt.auth.User;
 import com.ktt.common.ApiException;
 import com.ktt.common.PageResult;
+import com.ktt.common.UserNames;
 import com.ktt.customer.Customer;
 import com.ktt.lead.LeadDtos.ActivityDto;
 import com.ktt.lead.LeadDtos.ActivityRequest;
@@ -31,8 +32,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
+
+import static com.ktt.common.UserNames.blankToNull;
 
 /**
  * FR-02 Lead pipeline. ผู้ที่ไม่มีสิทธิ์ lead.read_all เห็นเฉพาะลีดที่ตนรับผิดชอบหรือสร้างเอง
@@ -104,7 +106,7 @@ public class LeadService {
     public LeadDetail get(UUID id) {
         Lead l = requireVisible(id);
         List<LeadActivity> acts = LeadActivity.listFor(id);
-        Map<UUID, String> names = userNames(acts.stream().map(a -> a.createdBy).filter(java.util.Objects::nonNull).toList());
+        Map<UUID, String> names = UserNames.of(acts.stream().map(a -> a.createdBy).filter(java.util.Objects::nonNull).toList());
         List<ActivityDto> activities = acts.stream()
                 .map(a -> new ActivityDto(a.id, a.type, a.note, a.occurredAt, a.createdBy, names.get(a.createdBy)))
                 .toList();
@@ -181,9 +183,7 @@ public class LeadService {
     @Transactional
     public void delete(UUID id) {
         Lead l = requireVisible(id);
-        if (!currentUser.can(Perm.LEAD_DELETE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ลบลีด");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ลบลีด", Perm.LEAD_DELETE);
         Number q = (Number) Lead.getEntityManager()
                 .createNativeQuery("select count(*) from quotations where lead_id = ?1 and deleted_at is null")
                 .setParameter(1, id).getSingleResult();
@@ -206,7 +206,7 @@ public class LeadService {
         a.createdBy = currentUser.id();
         a.persist();
         l.updatedAt = Instant.now();
-        return new ActivityDto(a.id, a.type, a.note, a.occurredAt, a.createdBy, userNames(List.of(a.createdBy)).get(a.createdBy));
+        return new ActivityDto(a.id, a.type, a.note, a.occurredAt, a.createdBy, UserNames.of(List.of(a.createdBy)).get(a.createdBy));
     }
 
     @Transactional
@@ -303,25 +303,5 @@ public class LeadService {
         m.put("owner", l.owner == null ? null : l.owner.name);
         m.put("nextFollowupAt", l.nextFollowupAt == null ? null : l.nextFollowupAt.toString());
         return m;
-    }
-
-    static Map<UUID, String> userNames(List<UUID> ids) {
-        Map<UUID, String> out = new HashMap<>();
-        Set<UUID> unique = new java.util.HashSet<>(ids);
-        unique.remove(null);
-        if (unique.isEmpty()) {
-            return out;
-        }
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = Lead.getEntityManager().createNativeQuery("select id, name from users where id in (:ids)")
-                .setParameter("ids", unique).getResultList();
-        for (Object[] r : rows) {
-            out.put((UUID) r[0], (String) r[1]);
-        }
-        return out;
-    }
-
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }

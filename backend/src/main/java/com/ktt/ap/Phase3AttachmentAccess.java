@@ -26,9 +26,7 @@ public abstract class Phase3AttachmentAccess implements AttachmentAccess {
 
     @Override
     public void check(UUID ownerId, boolean write) {
-        if (!currentUser.can(write ? writePerm() : readPerm())) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์จัดการไฟล์ของเอกสารนี้");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์จัดการไฟล์ของเอกสารนี้", write ? writePerm() : readPerm());
         if (!exists(ownerId)) {
             throw ApiException.notFound("ไม่พบเอกสาร");
         }

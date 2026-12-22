@@ -1,6 +1,5 @@
 package com.ktt.dashboard;
 
-import com.ktt.common.ApiException;
 import com.ktt.common.Money;
 import com.ktt.common.SqlValues;
 import com.ktt.docnum.DocNumberService;
@@ -79,9 +78,7 @@ public class DashboardService {
 
     @Transactional
     public Dashboard summary() {
-        if (!currentUser.can(Perm.DASHBOARD_VIEW)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูแดชบอร์ดผู้บริหาร");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูแดชบอร์ดผู้บริหาร", Perm.DASHBOARD_VIEW);
         LocalDate today = DocNumberService.today();
         List<Month> months = months(today);
         String mtd = YearMonth.from(today).toString();

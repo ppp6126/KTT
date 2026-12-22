@@ -144,9 +144,7 @@ public class SupplierService {
 
     @Transactional
     public SupplierDto evaluate(UUID id, EvaluationRequest req) {
-        if (!currentUser.can(Perm.PURCHASE_WRITE) && !currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ประเมินผู้ขาย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ประเมินผู้ขาย", Perm.PURCHASE_WRITE, Perm.PROJECT_WRITE);
         Supplier s = require(id);
         em.createNativeQuery("""
                         insert into supplier_evaluations (supplier_id, project_id, eval_date, quality, delivery, price, service, comment, created_by)
@@ -226,21 +224,14 @@ public class SupplierService {
     }
 
     private void requireRead() {
-        if (!currentUser.can(Perm.PURCHASE_READ) && !currentUser.can(Perm.AP_READ) && !currentUser.can(Perm.SUBCONTRACT_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูผู้ขาย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูผู้ขาย", Perm.PURCHASE_READ, Perm.AP_READ, Perm.SUBCONTRACT_READ);
     }
 
     private void requireAny() {
-        if (!currentUser.can(Perm.PURCHASE_READ) && !currentUser.can(Perm.PURCHASE_REQUEST) && !currentUser.can(Perm.AP_READ)
-                && !currentUser.can(Perm.SUBCONTRACT_READ) && !currentUser.can(Perm.LABOR_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูผู้ขาย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูผู้ขาย", Perm.PURCHASE_READ, Perm.PURCHASE_REQUEST, Perm.AP_READ, Perm.SUBCONTRACT_READ, Perm.LABOR_READ);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.PURCHASE_WRITE) && !currentUser.can(Perm.AP_WRITE) && !currentUser.can(Perm.SUBCONTRACT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขผู้ขาย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขผู้ขาย", Perm.PURCHASE_WRITE, Perm.AP_WRITE, Perm.SUBCONTRACT_WRITE);
     }
 }

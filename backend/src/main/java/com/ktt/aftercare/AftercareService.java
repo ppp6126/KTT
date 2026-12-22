@@ -78,15 +78,11 @@ public class AftercareService {
     EntityManager em;
 
     private void requireRead() {
-        if (!currentUser.can(Perm.SERVICE_READ) && !currentUser.can(Perm.SERVICE_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูงานแจ้งซ่อม");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูงานแจ้งซ่อม", Perm.SERVICE_READ, Perm.SERVICE_WRITE);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.SERVICE_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์บันทึกงานแจ้งซ่อม");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์บันทึกงานแจ้งซ่อม", Perm.SERVICE_WRITE);
     }
 
     // ================================================================= warranty
@@ -174,7 +170,7 @@ public class AftercareService {
 
     private List<TicketRow> toRows(List<ServiceTicket> rows) {
         Map<UUID, String> custs = customerNames(rows.stream().map(t -> t.customerId).toList());
-        Map<UUID, String> codes = projectCodes(rows.stream().map(t -> t.projectId).toList());
+        Map<UUID, String> codes = projects.codesById(rows.stream().map(t -> t.projectId).toList());
         Map<UUID, String> users = UserNames.of(rows.stream().map(t -> t.assigneeId).filter(java.util.Objects::nonNull).toList());
         Instant now = Instant.now();
         return rows.stream().map(t -> new TicketRow(t.id, t.docNo, t.title, t.category, t.priority, t.status, t.projectId,
@@ -545,7 +541,7 @@ public class AftercareService {
 
     private List<SurveyDto> toSurveyDtos(List<Survey> rows) {
         Map<UUID, String> custs = customerNames(rows.stream().map(s -> s.customerId).toList());
-        Map<UUID, String> codes = projectCodes(rows.stream().map(s -> s.projectId).toList());
+        Map<UUID, String> codes = projects.codesById(rows.stream().map(s -> s.projectId).toList());
         Map<UUID, String> users = UserNames.of(rows.stream().map(s -> s.createdBy).filter(java.util.Objects::nonNull).toList());
         Map<UUID, String> tickets = new HashMap<>();
         List<UUID> tids = rows.stream().map(s -> s.ticketId).filter(java.util.Objects::nonNull).toList();
@@ -569,15 +565,6 @@ public class AftercareService {
         List<UUID> list = ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
         if (!list.isEmpty()) {
             Customer.<Customer>list("id in ?1", list).forEach(c -> out.put(c.id, c.name));
-        }
-        return out;
-    }
-
-    private Map<UUID, String> projectCodes(List<UUID> ids) {
-        Map<UUID, String> out = new HashMap<>();
-        List<UUID> list = ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
-        if (!list.isEmpty()) {
-            Project.<Project>list("id in ?1", list).forEach(p -> out.put(p.id, p.code));
         }
         return out;
     }

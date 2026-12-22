@@ -19,6 +19,11 @@ public final class Money {
         return z(v).setScale(2, RoundingMode.HALF_UP);
     }
 
+    /** a × b ปัด 2 ตำแหน่ง (null = 0) เช่น จำนวน × ราคาต่อหน่วย ของแต่ละบรรทัด */
+    public static BigDecimal times(BigDecimal a, BigDecimal b) {
+        return round2(z(a).multiply(z(b)));
+    }
+
     /** v × pct / 100 ปัด 2 ตำแหน่ง */
     public static BigDecimal pct(BigDecimal v, BigDecimal pct) {
         return round2(z(v).multiply(z(pct)).divide(HUNDRED, 10, RoundingMode.HALF_UP));

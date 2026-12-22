@@ -68,9 +68,9 @@ public final class BoqCalculator {
             if (parents.contains(n.key())) {
                 continue;
             }
-            BigDecimal mat = QuotationLike.mul(n.quantity(), n.unitMaterialCost());
-            BigDecimal lab = QuotationLike.mul(n.quantity(), n.unitLabor());
-            BigDecimal eqp = QuotationLike.mul(n.quantity(), n.unitEquipment());
+            BigDecimal mat = Money.times(n.quantity(), n.unitMaterialCost());
+            BigDecimal lab = Money.times(n.quantity(), n.unitLabor());
+            BigDecimal eqp = Money.times(n.quantity(), n.unitEquipment());
             BigDecimal cost = mat.add(lab).add(eqp);
             BigDecimal sell = Money.round2(cost.multiply(factor));
             BigDecimal[] own = sums.get(n.key());
@@ -135,16 +135,6 @@ public final class BoqCalculator {
             }
             out.add(t);
             walk(k, children, key, out, seen);
-        }
-    }
-
-    /** ตัวช่วยคูณเงิน */
-    static final class QuotationLike {
-        private QuotationLike() {
-        }
-
-        static BigDecimal mul(BigDecimal a, BigDecimal b) {
-            return Money.round2(Money.z(a).multiply(Money.z(b)));
         }
     }
 }

@@ -280,15 +280,11 @@ public class SubcontractService {
     }
 
     private void requireRead() {
-        if (!currentUser.can(Perm.SUBCONTRACT_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูผู้รับเหมาช่วง");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูผู้รับเหมาช่วง", Perm.SUBCONTRACT_READ);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.SUBCONTRACT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์จัดการผู้รับเหมาช่วง");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์จัดการผู้รับเหมาช่วง", Perm.SUBCONTRACT_WRITE);
     }
 
     Dto toDto(Subcontract s) {

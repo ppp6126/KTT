@@ -1,8 +1,9 @@
 package com.ktt.permit;
 
+import com.ktt.attachment.Attachment;
 import com.ktt.audit.AuditService;
 import com.ktt.common.ApiException;
-import com.ktt.common.SqlValues;
+import com.ktt.common.DateRanges;
 import com.ktt.common.UserNames;
 import com.ktt.docnum.DocNumberService;
 import com.ktt.notification.NotificationService;
@@ -15,7 +16,6 @@ import com.ktt.security.Perm;
 import io.quarkus.panache.common.Parameters;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
 import java.time.LocalDate;
@@ -40,19 +40,12 @@ public class PermitService {
     @Inject
     NotificationService notifications;
 
-    @Inject
-    EntityManager em;
-
     private void requireRead() {
-        if (!currentUser.can(Perm.PERMIT_READ) && !currentUser.can(Perm.PERMIT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูใบอนุญาต");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูใบอนุญาต", Perm.PERMIT_READ, Perm.PERMIT_WRITE);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.PERMIT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขใบอนุญาต");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขใบอนุญาต", Perm.PERMIT_WRITE);
     }
 
     /**
@@ -113,9 +106,7 @@ public class PermitService {
         if (req.projectId() != null && Project.findById(req.projectId()) == null) {
             throw ApiException.badRequest("invalid_project", "ไม่พบโครงการ");
         }
-        if (req.issueDate() != null && req.expiryDate() != null && req.expiryDate().isBefore(req.issueDate())) {
-            throw ApiException.badRequest("invalid_dates", "วันหมดอายุต้องไม่ก่อนวันออกเอกสาร");
-        }
+        DateRanges.requireNotBefore(req.issueDate(), req.expiryDate(), "invalid_dates", "วันหมดอายุต้องไม่ก่อนวันออกเอกสาร");
         boolean expiryChanged = id == null || !java.util.Objects.equals(p.expiryDate, req.expiryDate());
         p.kind = req.kind();
         p.name = req.name().trim();
@@ -227,7 +218,6 @@ public class PermitService {
 
     // ================================================================= mapping
 
-    @SuppressWarnings("unchecked")
     private List<PermitDto> toDtos(List<Permit> rows) {
         Set<UUID> users = new HashSet<>();
         Set<UUID> pids = new HashSet<>();
@@ -244,20 +234,14 @@ public class PermitService {
                 projects.put(pr.id, new String[]{pr.code, pr.name});
             }
         }
-        Map<UUID, Integer> files = new HashMap<>();
-        if (!ids.isEmpty()) {
-            List<Object[]> fc = em.createNativeQuery("""
-                            select owner_id, count(*) from attachments where owner_type = 'permit' and deleted_at is null
-                            and owner_id in (:ids) group by owner_id""").setParameter("ids", ids).getResultList();
-            fc.forEach(r -> files.put(SqlValues.uuid(r[0]), (int) SqlValues.count(r[1])));
-        }
+        Map<UUID, Long> files = Attachment.countsFor("permit", ids);
         LocalDate today = DocNumberService.today();
         return rows.stream().map(r -> {
             String[] pr = projects.get(r.projectId);
             String state = Set.of("renewed", "cancelled").contains(r.status) ? r.status : ExpiryRules.state(r.expiryDate, r.notifyDays, today);
             return new PermitDto(r.id, r.kind, r.name, r.number, r.issuer, r.projectId, pr == null ? null : pr[0], pr == null ? null : pr[1],
                     r.issueDate, r.expiryDate, r.notifyDays, ExpiryRules.daysLeft(r.expiryDate, today), state, r.ownerId,
-                    names.get(r.ownerId), r.status, r.renewedFromId, r.notes, files.getOrDefault(r.id, 0), r.updatedAt);
+                    names.get(r.ownerId), r.status, r.renewedFromId, r.notes, files.getOrDefault(r.id, 0L).intValue(), r.updatedAt);
         }).toList();
     }
 }

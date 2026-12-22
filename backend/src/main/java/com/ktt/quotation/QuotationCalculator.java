@@ -46,15 +46,11 @@ public final class QuotationCalculator {
             BigDecimal payable) {
     }
 
-    public static BigDecimal lineAmount(BigDecimal qty, BigDecimal unitPrice) {
-        return Money.round2(Money.z(qty).multiply(Money.z(unitPrice)));
-    }
-
     public static Result compute(Input in) {
         List<BigDecimal> amounts = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
         for (Line l : in.lines()) {
-            BigDecimal a = "item".equals(l.type()) ? lineAmount(l.quantity(), l.unitPrice()) : BigDecimal.ZERO;
+            BigDecimal a = "item".equals(l.type()) ? Money.times(l.quantity(), l.unitPrice()) : BigDecimal.ZERO;
             amounts.add(a);
             subtotal = subtotal.add(a);
         }

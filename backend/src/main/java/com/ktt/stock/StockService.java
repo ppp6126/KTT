@@ -319,11 +319,7 @@ public class StockService {
                     throw ApiException.badRequest("invalid_warehouse", "กรุณาเลือกคลังปลายทางที่ต่างจากคลังต้นทาง");
                 }
             }
-            case "adjust" -> {
-                if (!currentUser.can(Perm.STOCK_WRITE)) {
-                    throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ปรับยอด");
-                }
-            }
+            case "adjust" -> currentUser.requireAny("คุณไม่มีสิทธิ์ปรับยอด", Perm.STOCK_WRITE);
             default -> throw ApiException.badRequest("invalid_kind", "ประเภทเอกสารไม่ถูกต้อง");
         }
         if (req.docDate().isAfter(DocNumberService.today())) {
@@ -469,14 +465,10 @@ public class StockService {
     }
 
     private void requireRead() {
-        if (!currentUser.can(Perm.STOCK_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูคลังวัสดุ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูคลังวัสดุ", Perm.STOCK_READ);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.STOCK_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์จัดการคลังวัสดุ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์จัดการคลังวัสดุ", Perm.STOCK_WRITE);
     }
 }

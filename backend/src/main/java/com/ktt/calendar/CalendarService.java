@@ -83,7 +83,7 @@ public class CalendarService {
                 java.util.Set<UUID> vis = new java.util.HashSet<>(projects.visibleProjectIds());
                 ev = ev.stream().filter(e -> e.projectId == null || vis.contains(e.projectId) || me.equals(e.createdBy)).toList();
             }
-            Map<UUID, String> codes = projectCodes(ev.stream().map(e -> e.projectId).toList());
+            Map<UUID, String> codes = projects.codesById(ev.stream().map(e -> e.projectId).toList());
             for (CalendarEvent e : ev) {
                 out.add(new Item("ev:" + e.id, "event", e.kind, e.title, e.location, e.startsAt.atZone(DocNumberService.BANGKOK).toLocalDate(),
                         e.startsAt, e.endsAt, e.allDay, null, codes.get(e.projectId), null, canEdit(e)));
@@ -262,14 +262,5 @@ public class CalendarService {
         Project p = e.projectId == null ? null : Project.findById(e.projectId);
         return new EventDto(e.id, e.title, e.kind, e.startsAt, e.endsAt, e.allDay, e.location, e.projectId, p == null ? null : p.code,
                 e.isPrivate, e.notes, e.createdBy, UserNames.one(e.createdBy), canEdit(e));
-    }
-
-    private Map<UUID, String> projectCodes(List<UUID> ids) {
-        Map<UUID, String> out = new java.util.HashMap<>();
-        List<UUID> list = ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
-        if (!list.isEmpty()) {
-            Project.<Project>list("id in ?1", list).forEach(p -> out.put(p.id, p.code));
-        }
-        return out;
     }
 }

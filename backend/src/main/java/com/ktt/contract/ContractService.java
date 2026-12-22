@@ -2,9 +2,11 @@ package com.ktt.contract;
 
 import com.ktt.audit.AuditService;
 import com.ktt.common.ApiException;
+import com.ktt.common.DateRanges;
 import com.ktt.common.Money;
 import com.ktt.common.PageResult;
 import com.ktt.common.SqlValues;
+import com.ktt.common.Texts;
 import com.ktt.common.UserNames;
 import com.ktt.contract.ContractDtos.ContractDto;
 import com.ktt.contract.ContractDtos.ContractRow;
@@ -90,9 +92,7 @@ public class ContractService {
 
     @Transactional(Transactional.TxType.MANDATORY)
     public Contract requireWritable(UUID id) {
-        if (!currentUser.can(Perm.CONTRACT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขสัญญา");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขสัญญา", Perm.CONTRACT_WRITE);
         return requireVisible(id);
     }
 
@@ -209,9 +209,7 @@ public class ContractService {
 
     @Transactional
     public ContractDto create(CreateRequest req) {
-        if (!currentUser.can(Perm.CONTRACT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์สร้างสัญญา");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์สร้างสัญญา", Perm.CONTRACT_WRITE);
         Project p = projects.requireVisible(req.projectId());
         if (Contract.count("projectId", p.id) > 0) {
             throw ApiException.conflict("already_exists", "โครงการนี้มีสัญญาแล้ว");
@@ -244,9 +242,7 @@ public class ContractService {
     public ContractDto update(UUID id, UpdateRequest req) {
         Contract c = requireWritable(id);
         checkWht(req.whtPct());
-        if (req.startDate() != null && req.endDate() != null && req.endDate().isBefore(req.startDate())) {
-            throw ApiException.badRequest("invalid_dates", "วันสิ้นสุดสัญญาต้องไม่ก่อนวันเริ่ม");
-        }
+        DateRanges.requireNotBefore(req.startDate(), req.endDate(), "invalid_dates", "วันสิ้นสุดสัญญาต้องไม่ก่อนวันเริ่ม");
         Map<String, Object> before = auditView(c);
         boolean draft = Contract.DRAFT.equals(c.status);
         if (!draft && (req.amount().compareTo(c.amount) != 0 || req.vatEnabled() != c.vatEnabled
@@ -376,9 +372,7 @@ public class ContractService {
         String from = c.status;
         switch (status) {
             case Contract.ACTIVE -> {
-                if (!currentUser.can(Perm.CONTRACT_APPROVE)) {
-                    throw ApiException.forbidden("forbidden", "ต้องมีสิทธิ์อนุมัติจึงเปิดใช้สัญญาได้");
-                }
+                currentUser.requireAny("ต้องมีสิทธิ์อนุมัติจึงเปิดใช้สัญญาได้", Perm.CONTRACT_APPROVE);
                 if (!Contract.DRAFT.equals(c.status)) {
                     throw ApiException.conflict("invalid_status", "เปิดใช้ได้เฉพาะสัญญาฉบับร่าง");
                 }
@@ -416,7 +410,7 @@ public class ContractService {
                     throw ApiException.badRequest("reason_required", "กรุณาระบุเหตุผลการยกเลิกสัญญา");
                 }
                 c.status = Contract.TERMINATED;
-                c.notes = (c.notes == null ? "" : c.notes + "\n") + "ยกเลิกสัญญา: " + reason.trim();
+                c.notes = Texts.appendLine(c.notes, "ยกเลิกสัญญา: " + reason.trim());
             }
             default -> throw ApiException.badRequest("invalid_status", "สถานะไม่ถูกต้อง");
         }
@@ -427,9 +421,7 @@ public class ContractService {
     @Transactional
     public ContractDto markMilestone(UUID contractId, UUID milestoneId, boolean ready) {
         Contract c = requireVisible(contractId);
-        if (!currentUser.can(Perm.CONTRACT_WRITE) && !currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ยืนยันการส่งมอบงวดงาน");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ยืนยันการส่งมอบงวดงาน", Perm.CONTRACT_WRITE, Perm.PROJECT_WRITE);
         ContractMilestone m = ContractMilestone.findById(milestoneId);
         if (m == null || !m.contractId.equals(c.id)) {
             throw ApiException.notFound("ไม่พบงวดงาน");
@@ -452,9 +444,7 @@ public class ContractService {
         // ล็อกสัญญาก่อนอ่านยอด กันบันทึกรับคืนซ้อนกันจนเกินยอดที่ลูกค้ากันไว้
         Contract.findById(id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         Contract c = requireVisible(id);
-        if (!currentUser.can(Perm.FINANCE_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์บันทึกการคืนเงินประกันผลงาน");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์บันทึกการคืนเงินประกันผลงาน", Perm.FINANCE_WRITE);
         BigDecimal held = Money.round2(retentionWithheld(c.id).subtract(c.retentionReleased));
         if (amount.compareTo(held) > 0) {
             throw ApiException.badRequest("over_release", "คืนได้ไม่เกินเงินประกันที่ลูกค้ากันไว้จริงในใบเสร็จ " + held.toPlainString() + " บาท");

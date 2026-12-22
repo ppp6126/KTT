@@ -26,6 +26,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.ktt.common.UserNames.blankToNull;
+
 /** FR-01 / US-01: ทะเบียนลูกค้า */
 @ApplicationScoped
 public class CustomerService {
@@ -218,9 +220,5 @@ public class CustomerService {
         m.put("pdpaConsent", c.pdpaConsentAt != null);
         m.put("contacts", c.contacts.stream().filter(ct -> ct.deletedAt == null).map(ct -> ct.name).toList());
         return m;
-    }
-
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }

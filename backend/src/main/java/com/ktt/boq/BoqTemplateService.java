@@ -28,6 +28,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.ktt.common.UserNames.blankToNull;
+
 /** แม่แบบ BOQ (FR-05) และตาราง Factor F */
 @ApplicationScoped
 public class BoqTemplateService {
@@ -67,8 +69,8 @@ public class BoqTemplateService {
         requireWrite();
         BoqTemplate t = id == null ? new BoqTemplate() : require(id);
         t.name = req.name().trim();
-        t.jobType = BoqService.blankToNull(req.jobType());
-        t.description = BoqService.blankToNull(req.description());
+        t.jobType = blankToNull(req.jobType());
+        t.description = blankToNull(req.description());
         if (id == null) {
             t.createdBy = currentUser.id();
             t.persist();
@@ -94,12 +96,12 @@ public class BoqTemplateService {
             ti.level = (short) depth;
             ti.sortOrder = order.merge(String.valueOf(in.parentKey()), 1, Integer::sum);
             ti.description = in.description().trim();
-            ti.unit = BoqService.blankToNull(in.unit());
+            ti.unit = blankToNull(in.unit());
             ti.quantity = Money.z(in.quantity());
             ti.materialId = in.materialId();
             ti.laborId = in.laborId();
             ti.equipmentId = in.equipmentId();
-            ti.note = BoqService.blankToNull(in.note());
+            ti.note = blankToNull(in.note());
             ti.persist();
             keyToId.put(in.key(), ti.id);
         }
@@ -139,9 +141,7 @@ public class BoqTemplateService {
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.BOQ_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขแม่แบบ BOQ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขแม่แบบ BOQ", Perm.BOQ_WRITE);
     }
 
     // ================================================================= factor F
@@ -167,7 +167,7 @@ public class BoqTemplateService {
         t.retentionPct = req.retentionPct();
         t.interestPct = req.interestPct();
         t.vatPct = req.vatPct();
-        t.note = BoqService.blankToNull(req.note());
+        t.note = blankToNull(req.note());
         if (id == null) {
             t.createdBy = currentUser.id();
             t.persist();

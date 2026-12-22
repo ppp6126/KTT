@@ -94,9 +94,7 @@ public class BackupService {
     String backupDir;
 
     public void requireManage() {
-        if (!currentUser.can(Perm.BACKUP_MANAGE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์สำรองข้อมูล");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์สำรองข้อมูล", Perm.BACKUP_MANAGE);
     }
 
     // ================================================================= runs

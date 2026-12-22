@@ -326,14 +326,10 @@ public class LaborService {
     }
 
     private void requireRead() {
-        if (!currentUser.can(Perm.LABOR_READ) && !currentUser.can(Perm.LABOR_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูข้อมูลแรงงาน");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูข้อมูลแรงงาน", Perm.LABOR_READ, Perm.LABOR_WRITE);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.LABOR_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์บันทึกข้อมูลแรงงาน");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์บันทึกข้อมูลแรงงาน", Perm.LABOR_WRITE);
     }
 }

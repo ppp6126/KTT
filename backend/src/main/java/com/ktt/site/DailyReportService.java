@@ -32,7 +32,6 @@ import jakarta.transaction.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +70,7 @@ public class DailyReportService {
         long total = q.count();
         List<DailyReport> list = q.page(Page.of(page, size)).list();
         Map<UUID, String> names = UserNames.of(list.stream().map(x -> x.createdBy).toList());
-        Map<UUID, Long> photos = photoCounts("daily_report", list.stream().map(x -> x.id).toList());
+        Map<UUID, Long> photos = Attachment.countsFor("daily_report", list.stream().map(x -> x.id).toList());
         return new PageResult<>(list.stream().map(x -> new DailyReportRow(x.id, x.reportDate, x.status, x.weatherAm,
                 x.weatherPm, x.workersTotal, summary(x.workDone), photos.getOrDefault(x.id, 0L), names.get(x.createdBy),
                 x.submittedAt)).toList(), total, page, size);
@@ -158,9 +157,7 @@ public class DailyReportService {
     @Transactional
     public DailyReportDto acknowledge(UUID id) {
         DailyReport r = requireVisible(id);
-        if (!currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "ผู้จัดการโครงการเท่านั้นที่รับทราบรายงานได้");
-        }
+        currentUser.requireAny("ผู้จัดการโครงการเท่านั้นที่รับทราบรายงานได้", Perm.PROJECT_WRITE);
         if (!"submitted".equals(r.status)) {
             throw ApiException.conflict("invalid_status", "รับทราบได้เฉพาะรายงานที่ส่งแล้ว");
         }
@@ -266,20 +263,6 @@ public class DailyReportService {
             }
             projects.recomputeProgress(p, r.reportDate);
         }
-    }
-
-    Map<UUID, Long> photoCounts(String ownerType, List<UUID> ids) {
-        Map<UUID, Long> out = new HashMap<>();
-        if (ids.isEmpty()) {
-            return out;
-        }
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("""
-                        select owner_id, count(*) from attachments where owner_type = :type and owner_id in (:ids)
-                        and deleted_at is null group by owner_id""")
-                .setParameter("type", ownerType).setParameter("ids", ids).getResultList();
-        rows.forEach(r -> out.put(SqlValues.uuid(r[0]), SqlValues.count(r[1])));
-        return out;
     }
 
     static String summary(String s) {

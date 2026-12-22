@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.ktt.common.UserNames.blankToNull;
+
 /**
  * FR-03 ฐานราคากลาง: วัสดุ ค่าแรง เครื่องจักร พร้อมประวัติราคา.
  * ผู้ที่ไม่มีสิทธิ์ cost.view จะเห็นเฉพาะราคาขายของวัสดุ ไม่เห็นต้นทุน ค่าแรง และค่าเครื่องจักร
@@ -385,9 +387,5 @@ public class PricingService {
             throw ApiException.notFound("ไม่พบรายการเครื่องจักร");
         }
         return e;
-    }
-
-    static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }

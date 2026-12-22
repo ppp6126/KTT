@@ -17,6 +17,7 @@ import com.ktt.common.ApiException;
 import com.ktt.common.Money;
 import com.ktt.common.PageResult;
 import com.ktt.common.SqlValues;
+import com.ktt.common.Texts;
 import com.ktt.common.UserNames;
 import com.ktt.docnum.DocNumberService;
 import com.ktt.notification.NotificationService;
@@ -215,14 +216,12 @@ public class ApService {
 
     @Transactional
     public BillDto approveBill(UUID id) {
-        if (!currentUser.can(Perm.AP_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์อนุมัติบิล");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์อนุมัติบิล", Perm.AP_APPROVE);
         ApBill b = requireBill(id);
         if (!"draft".equals(b.status)) {
             throw ApiException.conflict("invalid_status", "อนุมัติได้เฉพาะบิลฉบับร่าง");
         }
-        if (currentUser.id().equals(b.createdBy) && !isOwner()) {
+        if (currentUser.id().equals(b.createdBy) && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติบิลที่ตัวเองบันทึกไม่ได้");
         }
         if (b.totalAmount.signum() <= 0) {
@@ -238,9 +237,7 @@ public class ApService {
 
     @Transactional
     public BillDto voidBill(UUID id, String reason) {
-        if (!currentUser.can(Perm.AP_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ยกเลิกบิล");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ยกเลิกบิล", Perm.AP_APPROVE);
         ApBill b = lockBill(id);
         if (b.paidAmount.signum() > 0 || "void".equals(b.status)) {
             throw ApiException.conflict("has_payment", "บิลที่จ่ายแล้วยกเลิกไม่ได้ ให้ยกเลิกใบสำคัญจ่ายก่อน");
@@ -253,7 +250,7 @@ public class ApService {
             throw ApiException.conflict("in_voucher", "บิลนี้อยู่ในใบสำคัญจ่ายที่ยังไม่จ่าย");
         }
         b.status = "void";
-        b.notes = (b.notes == null ? "" : b.notes + "\n") + "ยกเลิก: " + (reason == null ? "" : reason.trim());
+        b.notes = Texts.appendLine(b.notes, "ยกเลิก: " + (reason == null ? "" : reason.trim()));
         unlinkSubcontract(b);
         audit.log("ap_bill", b.id, AuditService.ACTION_DELETE, null, Map.of("status", "void"));
         return toDto(b);
@@ -322,14 +319,12 @@ public class ApService {
 
     @Transactional
     public PvDto approvePv(UUID id) {
-        if (!currentUser.can(Perm.AP_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์อนุมัติการจ่ายเงิน");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์อนุมัติการจ่ายเงิน", Perm.AP_APPROVE);
         PaymentVoucher v = requirePv(id);
         if (!"draft".equals(v.status)) {
             throw ApiException.conflict("invalid_status", "อนุมัติได้เฉพาะฉบับร่าง");
         }
-        if (currentUser.id().equals(v.createdBy) && !isOwner()) {
+        if (currentUser.id().equals(v.createdBy) && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติใบสำคัญจ่ายของตัวเองไม่ได้");
         }
         v.status = "approved";
@@ -399,9 +394,7 @@ public class ApService {
 
     @Transactional
     public PvDto voidPv(UUID id, String reason) {
-        if (!currentUser.can(Perm.AP_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ยกเลิกใบสำคัญจ่าย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ยกเลิกใบสำคัญจ่าย", Perm.AP_APPROVE);
         PaymentVoucher v = lockPv(id);
         if ("void".equals(v.status)) {
             throw ApiException.conflict("already_void", "ยกเลิกแล้ว");
@@ -417,7 +410,7 @@ public class ApService {
             WhtCertificate.update("status = 'void' where pvId = ?1", v.id);
         }
         v.status = "void";
-        v.notes = (v.notes == null ? "" : v.notes + "\n") + "ยกเลิก: " + (reason == null ? "" : reason.trim());
+        v.notes = Texts.appendLine(v.notes, "ยกเลิก: " + (reason == null ? "" : reason.trim()));
         audit.log("payment_voucher", v.id, AuditService.ACTION_DELETE, null, Map.of("status", "void"));
         return toDto(v);
     }
@@ -656,20 +649,11 @@ public class ApService {
     }
 
     private void requireRead() {
-        if (!currentUser.can(Perm.AP_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูเจ้าหนี้");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูเจ้าหนี้", Perm.AP_READ);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.AP_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์บันทึกเจ้าหนี้");
-        }
-    }
-
-    private boolean isOwner() {
-        com.ktt.auth.User u = com.ktt.auth.User.findById(currentUser.id());
-        return u != null && "owner".equals(u.role.code);
+        currentUser.requireAny("คุณไม่มีสิทธิ์บันทึกเจ้าหนี้", Perm.AP_WRITE);
     }
 
     // ================================================================= dto

@@ -28,6 +28,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.ktt.common.UserNames.blankToNull;
+
 @ApplicationScoped
 public class UserAdminService {
 
@@ -233,9 +235,5 @@ public class UserAdminService {
         sb.setCharAt(rnd.nextInt(6), (char) ('2' + rnd.nextInt(8)));
         sb.setCharAt(6 + rnd.nextInt(6), (char) ('a' + rnd.nextInt(26)));
         return sb.toString();
-    }
-
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }
