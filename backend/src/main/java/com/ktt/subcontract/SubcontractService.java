@@ -180,6 +180,8 @@ public class SubcontractService {
     public Dto addClaim(UUID id, ClaimRequest req) {
         requireWrite();
         Subcontract s = require(id);
+        // ล็อกสัญญาก่อนคำนวณยอดเบิกสะสม กันบันทึกงวดพร้อมกันจนรวมเกินมูลค่าสัญญา
+        em.lock(s, LockModeType.PESSIMISTIC_WRITE);
         if (!"active".equals(s.status)) {
             throw ApiException.conflict("not_active", "ต้องเริ่มสัญญาก่อนจึงบันทึกงวดเบิกได้");
         }

@@ -138,24 +138,32 @@ public class LaborService {
             }
             Object[] existing = existing(w.id, e.workDate(), p.id);
             if (existing != null && existing[1] != null) {
-                throw ApiException.conflict("locked", w.name + " วันที่ " + e.workDate() + " ทำจ่ายค่าแรงไปแล้ว แก้ไขไม่ได้");
+                throw lockedConflict(w, e.workDate());
             }
             if (e.days().signum() == 0 && e.otHours().signum() == 0) {
-                em.createNativeQuery("delete from timesheets where worker_id = ?1 and work_date = ?2 and project_id = ?3")
+                // ไม่ลบแถวที่ผูกกับใบจ่ายไปแล้ว (กันแข่งกับการสร้างใบจ่ายที่เกิดหลังการตรวจข้างบน)
+                em.createNativeQuery("delete from timesheets where worker_id = ?1 and work_date = ?2 and project_id = ?3 and wage_payment_id is null")
                         .setParameter(1, w.id).setParameter(2, e.workDate()).setParameter(3, p.id).executeUpdate();
+                if (existing(w.id, e.workDate(), p.id) != null) {
+                    throw lockedConflict(w, e.workDate());
+                }
             } else {
                 if (e.days().signum() == 0) {
                     throw ApiException.badRequest("ot_without_day", "บันทึก OT ต้องมีวันทำงาน");
                 }
                 BigDecimal wage = Money.round2(e.days().multiply(w.dailyWage).add(e.otHours().multiply(w.otRate)));
-                em.createNativeQuery("""
+                int written = em.createNativeQuery("""
                                 insert into timesheets (work_date, project_id, worker_id, days, ot_hours, wage, note, created_by)
                                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
                                 on conflict (worker_id, work_date, project_id)
                                 do update set days = excluded.days, ot_hours = excluded.ot_hours, wage = excluded.wage, note = excluded.note
+                                where timesheets.wage_payment_id is null
                                 """).setParameter(1, e.workDate()).setParameter(2, p.id).setParameter(3, w.id)
                         .setParameter(4, e.days()).setParameter(5, e.otHours()).setParameter(6, wage)
                         .setParameter(7, UserNames.blankToNull(e.note())).setParameter(8, currentUser.id()).executeUpdate();
+                if (written == 0) {
+                    throw lockedConflict(w, e.workDate());
+                }
             }
             min = min == null || e.workDate().isBefore(min) ? e.workDate() : min;
             max = max == null || e.workDate().isAfter(max) ? e.workDate() : max;
@@ -379,5 +387,9 @@ public class LaborService {
 
     private void requireWrite() {
         currentUser.requireAny("คุณไม่มีสิทธิ์บันทึกข้อมูลแรงงาน", Perm.LABOR_WRITE);
+    }
+
+    private static ApiException lockedConflict(Worker w, LocalDate workDate) {
+        return ApiException.conflict("locked", w.name + " วันที่ " + workDate + " ทำจ่ายค่าแรงไปแล้ว แก้ไขไม่ได้");
     }
 }

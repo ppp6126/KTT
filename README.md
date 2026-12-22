@@ -36,7 +36,8 @@ npm install
 npm start
 ```
 
-เข้าสู่ระบบครั้งแรกด้วย `admin@ktt.local` / `Admin@12345` ระบบจะให้ตั้งรหัสผ่านใหม่ แล้วตั้ง 2FA ด้วยแอป Authenticator (บทบาท owner บังคับใช้)
+เข้าสู่ระบบครั้งแรกด้วย `admin@ktt.local` / `Admin@12345` (เฉพาะโหมด dev) ระบบจะให้ตั้งรหัสผ่านใหม่ แล้วตั้ง 2FA ด้วยแอป Authenticator
+ใน production บัญชีแรกสร้างจาก `KTT_ADMIN_EMAIL` / `KTT_ADMIN_PASSWORD` เท่านั้น ไม่มีรหัสตั้งต้น
 
 ในโหมด dev อีเมลรีเซ็ตรหัสผ่านไม่ถูกส่งจริง ลิงก์จะแสดงใน log ของ Quarkus (`[DEV] Password reset link ...`)
 
@@ -45,7 +46,27 @@ npm start
 ```bash
 cd backend && mvn test                     # unit test (TOTP, Argon2, เลขผู้เสียภาษี)
 cd backend && mvn test -Dtest=AuthFlowIT   # ทดสอบ flow login ครบ กับ PostgreSQL จริง (ต้องมี Docker)
+cd backend && mvn test -Dtest=ApiSmokeIT   # ไล่ใช้งานทุกเฟสต่อเนื่อง + สำรองข้อมูล
+cd backend && mvn test -Dtest=SecurityIT   # สิทธิ์ผู้ดูแล, ขอบเขตโครงการ, ล็อกบัญชีเมื่อใส่ 2FA ผิด
 cd frontend && npx ng test --watch=false
+```
+
+CI บน GitHub Actions (`.github/workflows/ci.yml`) รันทุกชุดข้างบนกับ PostgreSQL 16 จริง และตรวจ `nginx -t` ทุกครั้งที่มี PR
+
+## โครงสร้างโค้ด frontend
+
+- component ทุกตัวแยกเป็น 3 ไฟล์: `*.ts` (logic), `*.html` (template), `*.scss` (style) หน้าที่ใช้ style เอกสารกลางจะอ้าง `shared/doc.scss` ก่อนไฟล์ของตัวเองใน `styleUrls`
+- ไฟล์ที่มีหลาย component (เช่น dialog ของหน้าเดียวกัน) ตั้งชื่อ template ตามชื่อ component เช่น `receive-dialog.html`
+- ฟังก์ชันกลาง: `core/api/query-params.ts` (สร้างตัวกรองค้นหา), `core/util/money.ts` (`percentOf`, `lineAmount`, `sumOf`), `core/util/format.ts` (วันที่), `shared/confirm-dialog.ts` (`confirmThen`), `shared/dialog-save.ts` (`closeOnSave`), `shared/status.ts`, `shared/csv.ts`
+
+## ความปลอดภัย
+
+ผลตรวจ ช่องโหว่ที่แก้แล้วและที่เหลือ รายการก่อนขึ้นระบบจริง อยู่ใน [docs/security.md](docs/security.md) สรุปกติกาสิทธิ์ที่ควรรู้:
+
+- บัญชีบทบาท owner จัดการได้โดย owner เท่านั้น (สร้าง แก้ รีเซ็ตรหัส/2FA ปลดล็อก)
+- สิทธิ์อ่อนไหว (เห็นต้นทุน อนุมัติ จ่ายเงิน สั่งซื้อ ยกเลิกเอกสารขาย จัดการระบบ) มอบให้ผู้อื่นได้เฉพาะคนที่มีสิทธิ์นั้นเอง ผู้ดูแลระบบจึงสร้างผู้ใช้ฝ่ายขาย/โฟร์แมนได้ แต่สร้างหรือรีเซ็ตบัญชี PM/บัญชีไม่ได้ ต้องให้ owner ทำ
+- ใครมีสิทธิ์อ่อนไหวข้างต้น (ยกเว้นเห็นต้นทุนอย่างเดียว) ต้องใช้ 2FA ไม่ว่าบทบาทชื่ออะไร
+- ทำจ่ายค่าแรงใช้สิทธิ์ `labor.pay` (owner และบัญชี) ใบที่จ่ายแล้วยกเลิกไม่ได้
 ```
 
 ## สิ่งที่ทำแล้ว
@@ -102,10 +123,17 @@ cd frontend && npx ng test --watch=false
 มี 2 ชั้น:
 
 1. **สำรองเต็มรูปแบบสำหรับกู้ระบบ** (ผู้ดูแลเซิร์ฟเวอร์): `deploy/backup-db.sh` ใช้ `pg_dump` + `rsync` ไฟล์แนบ ตั้ง cron วันละครั้ง วิธีกู้คืนอยู่ท้ายสคริปต์
-2. **ส่งออกข้อมูล** (ผู้มีสิทธิ์ `backup.manage` ในระบบ): ZIP ของ CSV เปิดด้วย Excel ได้ ไม่รวมรหัสผ่าน TOTP และ session
+2. **ส่งออกข้อมูล** (ผู้มีสิทธิ์ทั้ง `backup.manage` และ `cost.view` เพราะไฟล์มีต้นทุนทุกโครงการ): ZIP ของ CSV เปิดด้วย Excel ได้ ไม่รวมรหัสผ่าน TOTP และ session
    เก็บที่ `KTT_BACKUP_DIR` (ค่าตั้งต้น production `/var/lib/ktt/backups`)
 
 ทั้งสองแบบควรคัดลอกไปเก็บนอกเครื่องเซิร์ฟเวอร์เป็นประจำ
+
+## nginx (production)
+
+- `deploy/nginx.conf` วางใน `/etc/nginx/conf.d/` และ `deploy/security-headers.conf`, `deploy/proxy-backend.conf` วางใน `/etc/nginx/snippets/`
+- header ความปลอดภัย (CSP, HSTS, X-Frame-Options) ถูก include ในทุก location ถ้าเพิ่ม location ใหม่ที่มี `add_header` ต้อง include snippet นี้ด้วย
+- nginx เขียนทับ `X-Forwarded-For` ด้วย IP จริงของผู้เรียก และ backend เชื่อ header นี้เฉพาะจาก proxy ใน `KTT_TRUSTED_PROXIES` (ค่าตั้งต้น `127.0.0.1,172.16.0.0/12`) ถ้า nginx อยู่คนละเครือข่ายให้ตั้งค่านี้ให้ตรง
+- จำกัดคำขอ login/2FA/ลืมรหัสผ่านที่ 30 ครั้งต่อนาทีต่อ IP ก่อนถึง rate limit ใน backend
 
 ## สิ่งที่ไม่ได้ทำตามที่ตกลง
 

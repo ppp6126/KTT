@@ -16,8 +16,12 @@ import java.util.stream.Stream;
  */
 public final class RoleRules {
 
-    /** สิทธิ์ที่มอบต่อได้เฉพาะผู้ที่มีสิทธิ์นั้นเอง: สิทธิ์ที่บังคับ 2FA ทั้งหมด และการเห็นต้นทุน/กำไร */
-    public static final Set<String> PROTECTED_PERMISSIONS = Stream.concat(MfaPolicy.SENSITIVE_PERMISSIONS.stream(), Stream.of(Perm.COST_VIEW))
+    /**
+     * สิทธิ์ที่มอบต่อได้เฉพาะผู้ที่มีสิทธิ์นั้นเอง: สิทธิ์ที่บังคับ 2FA ทั้งหมด, การเห็นต้นทุน/กำไร
+     * และสิทธิ์ที่ทำให้เงินออกได้โดยไม่ผ่านขั้นอนุมัติ (สั่งซื้อที่อนุมัติอัตโนมัติใต้วงเงิน, ยกเลิก/ลดหนี้เอกสารขาย)
+     */
+    public static final Set<String> PROTECTED_PERMISSIONS = Stream.concat(MfaPolicy.SENSITIVE_PERMISSIONS.stream(),
+                    Stream.of(Perm.COST_VIEW, Perm.PURCHASE_WRITE, Perm.FINANCE_VOID))
             .collect(Collectors.toUnmodifiableSet());
 
     private RoleRules() {

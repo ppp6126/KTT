@@ -46,5 +46,7 @@ class RoleRulesTest {
         assertEquals(List.of("ap.approve", "cost.view", "labor.pay"),
                 RoleRules.missingProtected(ADMIN, List.of("site.report", "cost.view", "labor.pay", "ap.approve")));
         assertEquals(List.of(), RoleRules.missingProtected(ADMIN, null));
+        assertEquals(List.of("finance.void", "purchase.write"),
+                RoleRules.missingProtected(ADMIN, List.of("purchase.request", "purchase.write", "finance.void")));
     }
 }
