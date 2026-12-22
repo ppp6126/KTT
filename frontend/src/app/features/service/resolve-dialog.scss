@@ -1,0 +1,5 @@
+.content { width: min(560px, 90vw); }
+.full { width: 100%; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 600px) { .three { grid-template-columns: 1fr; } }
+.err { color: var(--ktt-danger); }

@@ -1,0 +1,12 @@
+.content { width: min(680px, 90vw); }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 12px; }
+.span2 { grid-column: span 2; }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } }
+.full { width: 100%; margin-top: 12px; }
+.err { color: var(--ktt-danger); }
+.prices { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.prices th, .prices td { padding: 4px 6px; border-bottom: 1px solid var(--ktt-line); text-align: left; }
+.prices th { color: var(--ktt-steel); font-weight: 500; }
+.prices input { width: 120px; height: 32px; text-align: right; border: 1px solid var(--ktt-line); border-radius: 4px; font: inherit; padding: 0 6px; }
+.prices tfoot td { font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -1,0 +1,20 @@
+<h2 mat-dialog-title>ประวัติราคา {{ data.title }}</h2>
+<mat-dialog-content>
+  <table class="t">
+    <thead><tr><th>วันที่</th><th>ราคา</th><th class="num">เดิม</th><th class="num">ใหม่</th><th>ผู้แก้ไข</th></tr></thead>
+    <tbody>
+      @for (h of rows(); track h.id) {
+        <tr>
+          <td>{{ h.changedAt | thDate: true }}</td>
+          <td>{{ field[h.priceField] || h.priceField }}</td>
+          <td class="num muted">{{ h.oldPrice | money }}</td>
+          <td class="num" [class.up]="(h.oldPrice ?? 0) < h.newPrice" [class.down]="(h.oldPrice ?? 0) > h.newPrice">{{ h.newPrice | money }}</td>
+          <td>{{ h.changedByName || '–' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5" class="muted">ยังไม่เคยเปลี่ยนราคา</td></tr>
+      }
+    </tbody>
+  </table>
+</mat-dialog-content>
+<mat-dialog-actions align="end"><button mat-button mat-dialog-close>ปิด</button></mat-dialog-actions>

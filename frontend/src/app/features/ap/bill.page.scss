@@ -1,0 +1,7 @@
+.bottom { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 0 16px; }
+@media (max-width: 900px) { .bottom { grid-template-columns: 1fr; } }
+.full { width: 100%; }
+.disc { width: 120px; height: 30px; text-align: right; border: 1px solid var(--ktt-line); border-radius: 4px; font: inherit; padding: 0 6px; }
+select { height: 28px; font: inherit; border: 1px solid var(--ktt-line); border-radius: 4px; margin-left: 6px; }
+.totals { padding: 0; }
+.totals dl { width: 100%; }

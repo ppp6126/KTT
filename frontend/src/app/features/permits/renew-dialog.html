@@ -1,0 +1,17 @@
+<h2 mat-dialog-title>ต่ออายุ {{ p.name }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <p class="muted">ฉบับเดิมหมดอายุ {{ p.expiryDate | thDate }} ระบบเก็บฉบับเดิมไว้เป็นประวัติ แล้วสร้างฉบับใหม่ (แนบสำเนาฉบับใหม่ได้หลังบันทึก)</p>
+  <mat-form-field class="full"><mat-label>เลขที่ฉบับใหม่</mat-label><input matInput [(ngModel)]="number" [placeholder]="p.number ?? ''" /></mat-form-field>
+  <div class="two">
+    <mat-form-field><mat-label>วันที่ออก</mat-label><input matInput type="date" [(ngModel)]="issueDate" /></mat-form-field>
+    <mat-form-field><mat-label>หมดอายุใหม่</mat-label><input matInput type="date" [(ngModel)]="expiryDate" required /></mat-form-field>
+  </div>
+  <mat-form-field class="full"><mat-label>หมายเหตุ</mat-label><input matInput [(ngModel)]="notes" /></mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !expiryDate">ต่ออายุ</button>
+</mat-dialog-actions>

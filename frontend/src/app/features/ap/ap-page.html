@@ -1,0 +1,91 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>เจ้าหนี้</h1>
+      <p>ตั้งหนี้จากใบสั่งซื้อ งวดผู้รับเหมาช่วง หรือค่าใช้จ่ายอื่น → อนุมัติ → ทำจ่ายพร้อมออก 50 ทวิ</p>
+    </div>
+    @if (canWrite) {
+      <div class="actions">
+        <a mat-stroked-button routerLink="/ap/bills/new"><mat-icon>add</mat-icon> ตั้งหนี้</a>
+        <button mat-flat-button class="btn-primary" (click)="pay()"><mat-icon>payments</mat-icon> ทำจ่าย</button>
+      </div>
+    }
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span class="label">ค้างจ่ายทั้งหมด</span><strong>{{ outstanding() | money }}</strong></div>
+    <div class="kpi"><span class="label">เกินกำหนด</span><strong class="bad">{{ overdue() | money }}</strong></div>
+  </div>
+  <div class="panel">
+    <div class="filters">
+      <mat-button-toggle-group [(ngModel)]="view" (change)="page = 0; status = ''; load()" aria-label="เอกสาร" hideSingleSelectionIndicator>
+        <mat-button-toggle value="bill">ใบตั้งหนี้</mat-button-toggle>
+        <mat-button-toggle value="pv">ใบสำคัญจ่าย</mat-button-toggle>
+      </mat-button-toggle-group>
+      @if (view === 'bill') {
+        <mat-form-field class="search" subscriptSizing="dynamic">
+          <mat-label>ค้นหาเลขที่ เลขใบกำกับ หรือผู้ขาย</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput [(ngModel)]="q" (ngModelChange)="search$.next()" />
+        </mat-form-field>
+      }
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>สถานะ</mat-label>
+        <mat-select [(ngModel)]="status" (selectionChange)="page = 0; load()">
+          <mat-option value="">ทั้งหมด</mat-option>
+          @for (s of (view === 'bill' ? billStatuses : pvStatuses); track s[0]) {
+            <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (view === 'bill') {
+        <mat-checkbox [(ngModel)]="openOnly" (change)="page = 0; load()">เฉพาะค้างจ่าย</mat-checkbox>
+      }
+    </div>
+    <div class="table-scroll">
+      @if (view === 'bill') {
+        <table class="grid">
+          <thead><tr><th>เลขที่</th><th>ผู้ขาย</th><th>ใบกำกับ</th><th>ประเภท</th><th>โครงการ</th><th>วันที่</th><th>ครบกำหนด</th><th class="num">ยอดรวม</th><th class="num">คงค้าง</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            @for (b of bills(); track b.id) {
+              <tr class="clickable" (click)="router.navigate(['/ap/bills', b.id])" tabindex="0" (keydown.enter)="router.navigate(['/ap/bills', b.id])">
+                <td class="no">{{ b.docNo }}</td>
+                <td>{{ b.supplierName }}</td>
+                <td class="small">{{ b.supplierInvoiceNo || '–' }}</td>
+                <td class="small">{{ cat[b.category] }}</td>
+                <td class="small">{{ b.projectCode || '–' }}</td>
+                <td class="small">{{ b.billDate | thDate }}</td>
+                <td class="small" [class.bad]="b.overdue">{{ b.dueDate | thDate }}</td>
+                <td class="num">{{ b.totalAmount | money }}</td>
+                <td class="num">{{ b.outstanding === null ? '–' : (b.outstanding | money) }}</td>
+                <td><span class="chip" [class]="bst[b.status].tone">{{ bst[b.status].label }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="10" class="empty muted">ไม่มีใบตั้งหนี้</td></tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <table class="grid">
+          <thead><tr><th>เลขที่</th><th>ผู้รับเงิน</th><th>วันที่จ่าย</th><th>วิธีจ่าย</th><th class="num">ยอดจ่าย</th><th class="num">หัก ณ ที่จ่าย</th><th class="num">จ่ายสุทธิ</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            @for (p of pvs(); track p.id) {
+              <tr class="clickable" (click)="router.navigate(['/ap/vouchers', p.id])" tabindex="0" (keydown.enter)="router.navigate(['/ap/vouchers', p.id])">
+                <td class="no">{{ p.docNo }}</td>
+                <td>{{ p.supplierName }}</td>
+                <td class="small">{{ p.payDate | thDate }}</td>
+                <td class="small">{{ methodLabel[p.method] }}</td>
+                <td class="num">{{ p.grossAmount | money }}</td>
+                <td class="num">{{ p.whtAmount | money }}</td>
+                <td class="num">{{ p.netPaid | money }}</td>
+                <td><span class="chip" [class]="pst[p.status].tone">{{ pst[p.status].label }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="empty muted">ยังไม่มีใบสำคัญจ่าย</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <mat-paginator [length]="total()" [pageIndex]="page" [pageSize]="size" [pageSizeOptions]="[20, 50, 100]" (page)="onPage($event)" />
+  </div>
+</div>

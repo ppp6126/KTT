@@ -1,0 +1,93 @@
+<app-print-toolbar [title]="'50 ทวิ ' + (c()?.bookNo ?? '')" (closed)="close()" />
+@if (c(); as c) {
+  @let co = store.header()?.company;
+  @for (copy of copies; track copy.no) {
+    <div class="sheet wht" [class.page-break]="copy.no > 1">
+      @if (c.status === 'void') {
+        <div class="watermark">ยกเลิก</div>
+      }
+      <div class="copy">ฉบับที่ {{ copy.no }} ({{ copy.label }})</div>
+      <div class="book">เล่มที่ {{ c.bookNo }} &nbsp; เลขที่ {{ c.runNo }}</div>
+      <h1>หนังสือรับรองการหักภาษี ณ ที่จ่าย</h1>
+      <div class="sub">ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร</div>
+
+      <section class="box">
+        <div class="row"><b>ผู้มีหน้าที่หักภาษี ณ ที่จ่าย :</b><span class="grow"></span>เลขประจำตัวผู้เสียภาษีอากร <span class="tid">{{ co?.taxId | taxId }}</span></div>
+        <div class="row">ชื่อ <span class="fill">{{ co?.nameTh }}</span></div>
+        <div class="row">ที่อยู่ <span class="fill">{{ co?.address }}</span></div>
+      </section>
+
+      <section class="box">
+        <div class="row"><b>ผู้ถูกหักภาษี ณ ที่จ่าย :</b><span class="grow"></span>เลขประจำตัวผู้เสียภาษีอากร <span class="tid">{{ c.payeeTaxId | taxId }}</span></div>
+        <div class="row">ชื่อ <span class="fill">{{ c.payeeName }}</span></div>
+        <div class="row">ที่อยู่ <span class="fill">{{ c.payeeAddress || '' }}</span></div>
+        <div class="row forms">
+          ลำดับที่ ........ ในแบบ
+          <span class="opt"><span class="cb">{{ '' }}</span>(1) ภ.ง.ด.1ก</span>
+          <span class="opt"><span class="cb">{{ '' }}</span>(2) ภ.ง.ด.1ก พิเศษ</span>
+          <span class="opt"><span class="cb">{{ '' }}</span>(3) ภ.ง.ด.2</span>
+          <span class="opt"><span class="cb">{{ c.form === 'pnd3' ? '✓' : '' }}</span>(4) ภ.ง.ด.3</span>
+          <span class="opt"><span class="cb">{{ '' }}</span>(5) ภ.ง.ด.2ก</span>
+          <span class="opt"><span class="cb">{{ '' }}</span>(6) ภ.ง.ด.3ก</span>
+          <span class="opt"><span class="cb">{{ c.form === 'pnd53' ? '✓' : '' }}</span>(7) ภ.ง.ด.53</span>
+        </div>
+      </section>
+
+      <table class="inc">
+        <thead>
+          <tr><th>ประเภทเงินได้พึงประเมินที่จ่าย</th><th style="width: 18%">วัน เดือน หรือปีภาษี ที่จ่าย</th><th style="width: 18%">จำนวนเงินที่จ่าย</th><th style="width: 18%">ภาษีที่หัก และนำส่งไว้</th></tr>
+        </thead>
+        <tbody>
+          @for (r of rows; track r.no) {
+            <tr>
+              <td>{{ r.text }}</td>
+              @if (r.no === row(c)) {
+                <td class="center">{{ date(c.payDate) }}</td>
+                <td class="num">{{ c.amount | money }}</td>
+                <td class="num">{{ c.whtAmount | money }}</td>
+              } @else {
+                <td></td><td></td><td></td>
+              }
+            </tr>
+            @if (r.no === row(c) && r.no >= 5) {
+              <tr class="detail"><td>&nbsp;&nbsp;&nbsp;&nbsp;({{ c.incomeType }} อัตรา {{ c.whtRate }}%)</td><td></td><td></td><td></td></tr>
+            }
+          }
+        </tbody>
+        <tfoot>
+          <tr><td class="right"><b>รวมเงินที่จ่ายและภาษีที่หักนำส่ง</b></td><td></td><td class="num"><b>{{ c.amount | money }}</b></td><td class="num"><b>{{ c.whtAmount | money }}</b></td></tr>
+          <tr><td colspan="4"><b>รวมเงินภาษีที่หักนำส่ง (ตัวอักษร)</b> &nbsp; {{ words(c.whtAmount) }}</td></tr>
+        </tfoot>
+      </table>
+
+      <section class="box payer">
+        <div class="row">
+          ผู้จ่ายเงิน
+          <span class="opt"><span class="cb">✓</span>(1) หัก ณ ที่จ่าย</span>
+          <span class="opt"><span class="cb"></span>(2) ออกให้ตลอดไป</span>
+          <span class="opt"><span class="cb"></span>(3) ออกให้ครั้งเดียว</span>
+          <span class="opt"><span class="cb"></span>(4) อื่น ๆ</span>
+        </div>
+      </section>
+
+      <section class="cert">
+        <div class="warn">
+          <b>คำเตือน</b> ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร
+        </div>
+        <div class="sign">
+          <div>ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ</div>
+          <div class="space">
+            @if (store.signature()) {
+              <img [src]="store.signature()" alt="ลายเซ็น" />
+            }
+          </div>
+          <div>ลงชื่อ ........................................ ผู้จ่ายเงิน</div>
+          <div>( {{ co?.signerName }} )</div>
+          <div>{{ date(c.payDate) }}</div>
+          <div class="muted-print">วัน เดือน ปี ที่ออกหนังสือรับรองฯ</div>
+        </div>
+      </section>
+      <div class="ref">อ้างอิงใบสำคัญจ่าย {{ c.pvNo }}</div>
+    </div>
+  }
+}

@@ -1,0 +1,54 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>ผู้รับเหมาช่วง</h1>
+      <p>สัญญาจ้างช่วง เบิกงวดตามผลงาน หักประกันผลงานและภาษี ณ ที่จ่าย แล้วตั้งหนี้ให้อัตโนมัติ</p>
+    </div>
+    @if (canWrite) {
+      <button mat-flat-button class="btn-primary" (click)="create()"><mat-icon>add</mat-icon> สัญญาจ้างช่วง</button>
+    }
+  </div>
+  <div class="panel">
+    <div class="filters">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>โครงการ</mat-label>
+        <mat-select [(ngModel)]="projectId" (selectionChange)="load()">
+          <mat-option value="">ทั้งหมด</mat-option>
+          @for (p of projects(); track p.id) {
+            <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>สถานะ</mat-label>
+        <mat-select [(ngModel)]="status" (selectionChange)="load()">
+          <mat-option value="">ทั้งหมด</mat-option>
+          @for (s of statuses; track s[0]) {
+            <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="table-scroll">
+      <table class="grid">
+        <thead><tr><th>เลขที่</th><th>งาน</th><th>ผู้รับเหมาช่วง</th><th>โครงการ</th><th>กำหนดเสร็จ</th><th class="num">มูลค่า</th><th class="num">เบิกแล้ว</th><th>สถานะ</th></tr></thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
+              <td class="no">{{ r.docNo }}</td>
+              <td>{{ r.title }}</td>
+              <td>{{ r.supplierName }}</td>
+              <td class="small">{{ r.projectCode }}</td>
+              <td class="small">{{ r.endDate | thDate }}</td>
+              <td class="num">{{ r.amount | money }}</td>
+              <td class="num">{{ r.claimed | money }} <span class="muted small">({{ r.claimedPct }}%)</span></td>
+              <td><span class="chip" [class]="st[r.status].tone">{{ st[r.status].label }}</span></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty muted">ยังไม่มีสัญญาจ้างช่วง</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

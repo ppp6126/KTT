@@ -1,0 +1,7 @@
+<div class="bar no-print">
+  <span class="title">{{ title() }}</span>
+  <span class="hint">กด "พิมพ์" แล้วเลือกปลายทาง "บันทึกเป็น PDF" เพื่อได้ไฟล์ PDF</span>
+  <ng-content />
+  <button mat-flat-button class="btn-primary" (click)="print()"><mat-icon>print</mat-icon> พิมพ์ / บันทึก PDF</button>
+  <button mat-button (click)="closed.emit()">ปิด</button>
+</div>

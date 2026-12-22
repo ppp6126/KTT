@@ -1,0 +1,13 @@
+<div class="wrap" [attr.aria-label]="'ความคืบหน้าจริง ' + actual() + '% แผน ' + planned() + '%'" role="img">
+  <div class="track">
+    <div class="fill" [class]="tone()" [style.width.%]="clamp(actual())"></div>
+    <div class="plan" [style.left.%]="clamp(planned())"></div>
+  </div>
+  <div class="nums">
+    <strong>{{ actual() }}%</strong>
+    <span class="muted">/ {{ planned() }}%</span>
+    @if (gap() < 0) {
+      <span class="gap" [class]="tone()">{{ gap() }}</span>
+    }
+  </div>
+</div>

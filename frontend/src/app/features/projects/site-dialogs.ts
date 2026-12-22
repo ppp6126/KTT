@@ -77,88 +77,7 @@ abstract class RecordDialog<T extends { id: string }> {
 @Component({
   selector: 'app-issue-dialog',
   imports: [...SHARED, AttachmentPanel],
-  template: `
-    <h2 mat-dialog-title>{{ data.item ? 'แก้ไข' : 'บันทึก' }}{{ m.kind === 'risk' ? 'ความเสี่ยง' : 'ปัญหา' }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      <mat-form-field class="full">
-        <mat-label>หัวข้อ</mat-label>
-        <input matInput [(ngModel)]="m.title" required [disabled]="!data.canEdit" />
-      </mat-form-field>
-      <mat-form-field class="full">
-        <mat-label>รายละเอียด</mat-label>
-        <textarea matInput rows="3" [(ngModel)]="m.description" [disabled]="!data.canEdit"></textarea>
-      </mat-form-field>
-      <div class="grid">
-        <mat-form-field>
-          <mat-label>ประเภท</mat-label>
-          <mat-select [(ngModel)]="m.kind" [disabled]="!data.canEdit">
-            <mat-option value="issue">ปัญหา (เกิดแล้ว)</mat-option>
-            <mat-option value="risk">ความเสี่ยง (อาจเกิด)</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>ความรุนแรง</mat-label>
-          <mat-select [(ngModel)]="m.severity" [disabled]="!data.canEdit">
-            @for (s of severities; track s[0]) {
-              <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        @if (m.kind === 'risk') {
-          <mat-form-field>
-            <mat-label>โอกาสเกิด</mat-label>
-            <mat-select [(ngModel)]="m.likelihood" [disabled]="!data.canEdit">
-              <mat-option value="low">ต่ำ</mat-option>
-              <mat-option value="medium">ปานกลาง</mat-option>
-              <mat-option value="high">สูง</mat-option>
-            </mat-select>
-          </mat-form-field>
-        }
-        <mat-form-field>
-          <mat-label>สถานะ</mat-label>
-          <mat-select [(ngModel)]="m.status" [disabled]="!data.canEdit">
-            @for (s of statuses; track s[0]) {
-              <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>ผู้รับผิดชอบ</mat-label>
-          <mat-select [(ngModel)]="m.ownerId" [disabled]="!data.canEdit">
-            <mat-option [value]="null">–</mat-option>
-            @for (u of users(); track u.id) {
-              <mat-option [value]="u.id">{{ u.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>กำหนดแก้ไข</mat-label>
-          <input matInput type="date" [(ngModel)]="m.dueDate" [disabled]="!data.canEdit" />
-        </mat-form-field>
-      </div>
-      <mat-form-field class="full">
-        <mat-label>{{ m.kind === 'risk' ? 'แผนรับมือ / ผลการจัดการ' : 'วิธีแก้ไข / ผลการแก้ไข' }}</mat-label>
-        <textarea matInput rows="2" [(ngModel)]="m.resolution" [disabled]="!data.canEdit"></textarea>
-      </mat-form-field>
-      @if (data.item) {
-        <h3>รูปและไฟล์</h3>
-        <app-attachment-panel ownerType="project_issue" [ownerId]="data.item.id" [canWrite]="data.canEdit" defaultCategory="site_photo" />
-      }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      @if (data.item && data.canEdit) {
-        <button mat-button (click)="remove()">ลบ</button>
-      }
-      <span style="flex:1"></span>
-      <button mat-button mat-dialog-close>ปิด</button>
-      @if (data.canEdit) {
-        <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title.trim()">บันทึก</button>
-      }
-    </mat-dialog-actions>
-  `,
+  templateUrl: './issue-dialog.html',
   styles: STYLES,
 })
 export class IssueDialog extends RecordDialog<Issue> {
@@ -190,56 +109,7 @@ export class IssueDialog extends RecordDialog<Issue> {
 @Component({
   selector: 'app-punch-dialog',
   imports: [...SHARED, AttachmentPanel],
-  template: `
-    <h2 mat-dialog-title>{{ data.item ? 'Punch #' + data.item.itemNo : 'เพิ่มรายการแก้ไข' }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      <mat-form-field class="full">
-        <mat-label>ตำแหน่ง</mat-label>
-        <input matInput [(ngModel)]="m.location" placeholder="เช่น ห้องนอน 2 ผนังด้านทิศเหนือ" [disabled]="!data.canEdit" />
-      </mat-form-field>
-      <mat-form-field class="full">
-        <mat-label>สิ่งที่ต้องแก้ไข</mat-label>
-        <textarea matInput rows="3" [(ngModel)]="m.description" required [disabled]="!data.canEdit"></textarea>
-      </mat-form-field>
-      <div class="grid">
-        <mat-form-field>
-          <mat-label>ผู้รับผิดชอบ / ช่าง</mat-label>
-          <input matInput [(ngModel)]="m.responsible" [disabled]="!data.canEdit" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>กำหนดเสร็จ</mat-label>
-          <input matInput type="date" [(ngModel)]="m.dueDate" [disabled]="!data.canEdit" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>สถานะ</mat-label>
-          <mat-select [(ngModel)]="m.status" [disabled]="!data.canEdit">
-            @for (s of statuses; track s[0]) {
-              <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
-      @if (data.item) {
-        <h3>รูปก่อน/หลังแก้ไข</h3>
-        <app-attachment-panel ownerType="punch_item" [ownerId]="data.item.id" [canWrite]="data.canEdit" defaultCategory="before" />
-      } @else {
-        <p class="muted">บันทึกก่อนแล้วจึงแนบรูปได้</p>
-      }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      @if (data.item && data.canEdit) {
-        <button mat-button (click)="remove()">ลบ</button>
-      }
-      <span style="flex:1"></span>
-      <button mat-button mat-dialog-close>ปิด</button>
-      @if (data.canEdit) {
-        <button mat-flat-button (click)="save()" [disabled]="busy() || !m.description.trim()">บันทึก</button>
-      }
-    </mat-dialog-actions>
-  `,
+  templateUrl: './punch-dialog.html',
   styles: STYLES,
 })
 export class PunchDialog extends RecordDialog<Punch> {
@@ -265,84 +135,7 @@ export class PunchDialog extends RecordDialog<Punch> {
 @Component({
   selector: 'app-qc-dialog',
   imports: [...SHARED, MatButtonToggleModule, AttachmentPanel],
-  template: `
-    <h2 mat-dialog-title>{{ data.item ? 'ผลตรวจ QC' : 'ตรวจ QC' }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      @if (!data.item && data.canEdit) {
-        <mat-form-field class="full">
-          <mat-label>ใช้แม่แบบรายการตรวจ</mat-label>
-          <mat-select (selectionChange)="useTemplate($event.value)">
-            @for (t of data.templates; track t.id) {
-              <mat-option [value]="t">{{ t.category ? t.category + ': ' : '' }}{{ t.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      }
-      <div class="grid">
-        <mat-form-field>
-          <mat-label>หัวข้อการตรวจ</mat-label>
-          <input matInput [(ngModel)]="m.title" required [disabled]="!data.canEdit" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>วันที่ตรวจ</mat-label>
-          <input matInput type="date" [(ngModel)]="m.inspectedOn" [disabled]="!data.canEdit" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>งานในแผน</mat-label>
-          <mat-select [(ngModel)]="m.taskId" [disabled]="!data.canEdit">
-            <mat-option [value]="null">–</mat-option>
-            @for (t of data.tasks; track t.id) {
-              <mat-option [value]="t.id">{{ t.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <ol class="checks">
-        @for (it of m.items; track $index) {
-          <li>
-            <div class="row">
-              <input class="text" [(ngModel)]="it.text" [disabled]="!data.canEdit" aria-label="รายการตรวจ" />
-              <mat-button-toggle-group [(ngModel)]="it.result" [disabled]="!data.canEdit" aria-label="ผลตรวจ" hideSingleSelectionIndicator>
-                <mat-button-toggle value="pass">ผ่าน</mat-button-toggle>
-                <mat-button-toggle value="fail">ไม่ผ่าน</mat-button-toggle>
-                <mat-button-toggle value="na">N/A</mat-button-toggle>
-              </mat-button-toggle-group>
-              @if (data.canEdit) {
-                <button mat-icon-button (click)="m.items.splice($index, 1)" aria-label="ลบรายการ"><mat-icon>close</mat-icon></button>
-              }
-            </div>
-            @if (it.result === 'fail' || it.note) {
-              <input class="note" [(ngModel)]="it.note" placeholder="หมายเหตุ / สิ่งที่ต้องแก้" [disabled]="!data.canEdit" aria-label="หมายเหตุ" />
-            }
-          </li>
-        }
-      </ol>
-      @if (data.canEdit) {
-        <button mat-button (click)="m.items.push({ text: '', result: null, note: null })"><mat-icon>add</mat-icon> เพิ่มรายการตรวจ</button>
-      }
-      <mat-form-field class="full">
-        <mat-label>สรุป / หมายเหตุ</mat-label>
-        <textarea matInput rows="2" [(ngModel)]="m.notes" [disabled]="!data.canEdit"></textarea>
-      </mat-form-field>
-      @if (data.item) {
-        <h3>รูปประกอบ</h3>
-        <app-attachment-panel ownerType="qc_inspection" [ownerId]="data.item.id" [canWrite]="data.canEdit" defaultCategory="site_photo" />
-      }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      @if (data.item && data.canEdit) {
-        <button mat-button (click)="remove()">ลบ</button>
-      }
-      <span style="flex:1"></span>
-      <button mat-button mat-dialog-close>ปิด</button>
-      @if (data.canEdit) {
-        <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title.trim()">บันทึก</button>
-      }
-    </mat-dialog-actions>
-  `,
+  templateUrl: './qc-dialog.html',
   styles:
     STYLES +
     `
@@ -382,81 +175,7 @@ export class QcDialog extends RecordDialog<Qc> {
 @Component({
   selector: 'app-safety-dialog',
   imports: [...SHARED, AttachmentPanel],
-  template: `
-    <h2 mat-dialog-title>{{ data.item ? 'บันทึกความปลอดภัย' : 'เพิ่มบันทึกความปลอดภัย' }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      <div class="grid">
-        <mat-form-field>
-          <mat-label>ประเภท</mat-label>
-          <mat-select [(ngModel)]="m.kind" [disabled]="!data.canEdit">
-            @for (k of kinds; track k[0]) {
-              <mat-option [value]="k[0]">{{ k[1].label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>วันที่</mat-label>
-          <input matInput type="date" [(ngModel)]="m.logDate" [disabled]="!data.canEdit" />
-        </mat-form-field>
-      </div>
-      <mat-form-field class="full">
-        <mat-label>หัวข้อ</mat-label>
-        <input matInput [(ngModel)]="m.title" required [disabled]="!data.canEdit" placeholder="เช่น ประชุมก่อนเริ่มงาน เรื่องการทำงานบนที่สูง" />
-      </mat-form-field>
-      <mat-form-field class="full">
-        <mat-label>รายละเอียด</mat-label>
-        <textarea matInput rows="3" [(ngModel)]="m.detail" [disabled]="!data.canEdit"></textarea>
-      </mat-form-field>
-      <div class="grid">
-        <mat-form-field>
-          <mat-label>จำนวนผู้เข้าร่วม/เกี่ยวข้อง</mat-label>
-          <input matInput type="number" min="0" [(ngModel)]="m.peopleCount" [disabled]="!data.canEdit" />
-        </mat-form-field>
-        @if (m.kind === 'incident' || m.kind === 'near_miss') {
-          <mat-form-field>
-            <mat-label>ผู้บาดเจ็บ (คน)</mat-label>
-            <input matInput type="number" min="0" [(ngModel)]="m.injuredCount" [disabled]="!data.canEdit" />
-          </mat-form-field>
-        }
-        <mat-form-field>
-          <mat-label>ระดับความรุนแรง</mat-label>
-          <mat-select [(ngModel)]="m.severity" [disabled]="!data.canEdit">
-            <mat-option value="low">ต่ำ</mat-option>
-            <mat-option value="medium">ปานกลาง</mat-option>
-            <mat-option value="high">สูง</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>สถานะ</mat-label>
-          <mat-select [(ngModel)]="m.status" [disabled]="!data.canEdit">
-            <mat-option value="open">ยังต้องติดตาม</mat-option>
-            <mat-option value="closed">ปิดเรื่องแล้ว</mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-      <mat-form-field class="full">
-        <mat-label>มาตรการแก้ไข / ป้องกัน</mat-label>
-        <textarea matInput rows="2" [(ngModel)]="m.correctiveAction" [disabled]="!data.canEdit"></textarea>
-      </mat-form-field>
-      @if (data.item) {
-        <h3>รูปและไฟล์</h3>
-        <app-attachment-panel ownerType="safety_log" [ownerId]="data.item.id" [canWrite]="data.canEdit" defaultCategory="site_photo" />
-      }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      @if (data.item && data.canEdit) {
-        <button mat-button (click)="remove()">ลบ</button>
-      }
-      <span style="flex:1"></span>
-      <button mat-button mat-dialog-close>ปิด</button>
-      @if (data.canEdit) {
-        <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title.trim()">บันทึก</button>
-      }
-    </mat-dialog-actions>
-  `,
+  templateUrl: './safety-dialog.html',
   styles: STYLES,
 })
 export class SafetyDialog extends RecordDialog<Safety> {

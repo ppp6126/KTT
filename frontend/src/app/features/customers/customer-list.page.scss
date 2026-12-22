@@ -1,0 +1,10 @@
+.filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 16px 0;
+
+  mat-form-field { width: 200px; }
+  .search { flex: 1; min-width: 240px; }
+}
+.name { font-weight: 500; }

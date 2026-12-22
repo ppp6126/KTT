@@ -31,16 +31,7 @@ interface QuotationSettings {
   selector: 'app-settings-page',
   imports: [FormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, MatButtonModule, MatIconModule],
   templateUrl: './settings.page.html',
-  styles: `
-    .section { margin-bottom: 16px; }
-    .section h2 { margin-bottom: 12px; }
-    .images { display: flex; gap: 24px; flex-wrap: wrap; margin: 8px 0 16px; }
-    .img-box { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-    .preview { width: 160px; height: 110px; border: 1px dashed var(--ktt-line); border-radius: var(--ktt-radius-s); display: grid; place-items: center; background: #fafafa; }
-    .preview img { max-width: 150px; max-height: 100px; object-fit: contain; }
-    .links { display: flex; gap: 12px; flex-wrap: wrap; }
-    .actions { margin-top: 8px; }
-  `,
+  styleUrl: './settings.page.scss',
 })
 export class SettingsPage implements OnInit {
   private readonly http = inject(HttpClient);

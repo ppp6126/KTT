@@ -19,83 +19,8 @@ const TITLES: Record<PriceType, string> = { materials: 'วัสดุ', labor:
 @Component({
   selector: 'app-price-item-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule],
-  template: `
-    <h2 mat-dialog-title>{{ data.item ? 'แก้ไข' : 'เพิ่ม' }}{{ title }}</h2>
-    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <mat-dialog-content class="content">
-        @if (error()) {
-          <p class="err" role="alert">{{ error() }}</p>
-        }
-        <div class="two">
-          <mat-form-field>
-            <mat-label>รหัส</mat-label>
-            <input matInput formControlName="code" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>หน่วย</mat-label>
-            <input matInput formControlName="unit" placeholder="ตร.ม. / ม. / จุด / วัน / ถุง" />
-          </mat-form-field>
-        </div>
-        <mat-form-field>
-          <mat-label>ชื่อ</mat-label>
-          <input matInput formControlName="name" />
-        </mat-form-field>
-        @if (data.type === 'materials') {
-          <mat-form-field>
-            <mat-label>หมวด</mat-label>
-            <mat-select formControlName="categoryId">
-              <mat-option [value]="''">ไม่ระบุ</mat-option>
-              @for (c of data.categories; track c.id) {
-                <mat-option [value]="c.id">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <div class="two">
-            <mat-form-field>
-              <mat-label>ราคาต้นทุน (บาท)</mat-label>
-              <input matInput type="number" min="0" step="0.01" formControlName="costPrice" />
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>ราคาขาย (บาท)</mat-label>
-              <input matInput type="number" min="0" step="0.01" formControlName="sellPrice" />
-            </mat-form-field>
-          </div>
-          <mat-form-field>
-            <mat-label>ซัพพลายเออร์หลัก</mat-label>
-            <input matInput formControlName="supplierName" />
-          </mat-form-field>
-        } @else {
-          @if (data.type === 'labor') {
-            <mat-form-field>
-              <mat-label>ประเภทช่าง</mat-label>
-              <mat-select formControlName="trade">
-                @for (t of trades; track t[0]) {
-                  <mat-option [value]="t[0]">{{ t[1] }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          }
-          <mat-form-field>
-            <mat-label>{{ data.type === 'labor' ? 'ค่าแรงต่อหน่วย (บาท)' : 'ราคาต่อหน่วย (บาท)' }}</mat-label>
-            <input matInput type="number" min="0" step="0.01" formControlName="rate" />
-          </mat-form-field>
-        }
-        @if (data.item) {
-          <p class="muted hint">เปลี่ยนราคาแล้วระบบจะเก็บประวัติราคาเดิมไว้ BOQ ที่ถอดไปแล้วไม่เปลี่ยนตาม</p>
-        }
-      </mat-dialog-content>
-      <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close>ยกเลิก</button>
-        <button mat-flat-button type="submit" [disabled]="busy()">บันทึก</button>
-      </mat-dialog-actions>
-    </form>
-  `,
-  styles: `
-    .content { display: flex; flex-direction: column; gap: 4px; width: min(520px, 82vw); }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .err { color: var(--ktt-danger); margin: 0 0 8px; }
-    .hint { font-size: 0.85rem; margin: 0; }
-  `,
+  templateUrl: './price-item-dialog.html',
+  styleUrl: './price-item-dialog.scss',
 })
 export class PriceItemDialog {
   readonly data = inject<PriceItemDialogData>(MAT_DIALOG_DATA);

@@ -1,0 +1,26 @@
+<h2 mat-dialog-title>บันทึกซ่อมเสร็จ {{ t.docNo }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <mat-form-field class="full">
+    <mat-label>สาเหตุและวิธีแก้ไข</mat-label>
+    <textarea matInput rows="3" [(ngModel)]="m.resolution" required></textarea>
+  </mat-form-field>
+  <div class="three">
+    <mat-form-field><mat-label>ค่าแรง (ต้นทุน)</mat-label><input matInput type="number" min="0" [(ngModel)]="m.laborCost" /></mat-form-field>
+    <mat-form-field><mat-label>ค่าวัสดุ (ต้นทุน)</mat-label><input matInput type="number" min="0" [(ngModel)]="m.materialCost" /></mat-form-field>
+    <mat-form-field>
+      <mat-label>เรียกเก็บลูกค้า</mat-label>
+      <input matInput type="number" min="0" [(ngModel)]="m.chargeAmount" [disabled]="t.inWarranty" />
+      @if (t.inWarranty) {
+        <mat-hint>อยู่ในประกัน ไม่เรียกเก็บ</mat-hint>
+      }
+    </mat-form-field>
+  </div>
+  <p class="muted small">ต้นทุนรวม {{ (+m.laborCost || 0) + (+m.materialCost || 0) | money }} บาท{{ t.inWarranty ? ' เป็นค่าใช้จ่ายรับประกันของโครงการ' : '' }} · ถ่ายรูปหลังซ่อมแนบได้ที่หน้างานแจ้งซ่อม</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !m.resolution">ซ่อมเสร็จ</button>
+</mat-dialog-actions>

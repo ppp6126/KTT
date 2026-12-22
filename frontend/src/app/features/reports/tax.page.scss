@@ -1,0 +1,14 @@
+.month input { height: 36px; font: inherit; border: 1px solid var(--ktt-line); border-radius: 4px; padding: 0 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.sheet { margin-top: 14px; }
+.head { padding: 16px; text-align: center; }
+.head h2 { margin: 0 0 4px; }
+.note { padding: 8px 16px 16px; margin: 0; }
+tr.void td { color: var(--ktt-danger); }
+@media print {
+  .no-print { display: none !important; }
+  .no-print-link { color: inherit; text-decoration: none; }
+  .sheet { border: 0; box-shadow: none; }
+  .grid { min-width: 0; font-size: 11px; }
+  .grid th, .grid td { padding: 4px 6px; }
+}

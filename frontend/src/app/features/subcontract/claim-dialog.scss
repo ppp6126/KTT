@@ -1,0 +1,9 @@
+.content { width: min(480px, 90vw); }
+.full { width: 100%; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.err { color: var(--ktt-danger); }
+.calc { margin: 0; }
+.calc > div { display: flex; justify-content: space-between; padding: 3px 0; }
+.calc dt { color: var(--ktt-steel); }
+.calc dd { margin: 0; font-variant-numeric: tabular-nums; }
+.calc .grand { border-top: 1px solid var(--ktt-line); font-weight: 600; padding-top: 6px; }

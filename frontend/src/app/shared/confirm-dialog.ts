@@ -13,21 +13,8 @@ export interface ConfirmData {
 @Component({
   selector: 'app-confirm-dialog',
   imports: [MatDialogModule, MatButtonModule],
-  template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
-    <mat-dialog-content>
-      <p class="m-0">{{ data.message }}</p>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>ยกเลิก</button>
-      <button mat-flat-button [class.danger]="data.danger" [mat-dialog-close]="true">{{ data.confirmText }}</button>
-    </mat-dialog-actions>
-  `,
-  styles: `
-    .danger {
-      --mat-button-filled-container-color: var(--ktt-danger);
-    }
-  `,
+  templateUrl: './confirm-dialog.html',
+  styleUrl: './confirm-dialog.scss',
 })
 export class ConfirmDialog {
   readonly data = inject<ConfirmData>(MAT_DIALOG_DATA);

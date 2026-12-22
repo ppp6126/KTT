@@ -1,0 +1,66 @@
+<h2 mat-dialog-title>{{ sc ? 'แก้ไขสัญญาจ้างช่วง' : 'สัญญาจ้างช่วงใหม่' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid">
+    <mat-form-field class="span">
+      <mat-label>ชื่องาน</mat-label>
+      <input matInput [(ngModel)]="m.title" required placeholder="เช่น งานระบบไฟฟ้าทั้งหลัง" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>โครงการ</mat-label>
+      <mat-select [(ngModel)]="m.projectId" required>
+        @for (p of projects(); track p.id) {
+          <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ผู้รับเหมาช่วง</mat-label>
+      <mat-select [(ngModel)]="m.supplierId" required>
+        @for (s of subs(); track s.id) {
+          <mat-option [value]="s.id">{{ s.code }} {{ s.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>มูลค่าสัญญา (ก่อน VAT)</mat-label>
+      <input matInput type="number" min="0" [(ngModel)]="m.amount" />
+    </mat-form-field>
+    <div class="chk"><mat-checkbox [(ngModel)]="m.vatEnabled">คิด VAT 7%</mat-checkbox></div>
+    <mat-form-field>
+      <mat-label>หักประกันผลงาน (%)</mat-label>
+      <input matInput type="number" min="0" max="20" [(ngModel)]="m.retentionPct" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>หัก ณ ที่จ่าย (%)</mat-label>
+      <mat-select [(ngModel)]="m.whtPct">
+        <mat-option [value]="0">ไม่หัก</mat-option>
+        <mat-option [value]="1">1% (ค่าขนส่ง)</mat-option>
+        <mat-option [value]="3">3% (ค่าจ้างทำของ)</mat-option>
+        <mat-option [value]="5">5% (ค่าเช่า)</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เริ่มงาน</mat-label>
+      <input matInput type="date" [(ngModel)]="m.startDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>กำหนดเสร็จ</mat-label>
+      <input matInput type="date" [(ngModel)]="m.endDate" />
+    </mat-form-field>
+    <mat-form-field class="span">
+      <mat-label>ขอบเขตงาน</mat-label>
+      <textarea matInput rows="3" [(ngModel)]="m.scope"></textarea>
+    </mat-form-field>
+    <mat-form-field class="span">
+      <mat-label>หมายเหตุ</mat-label>
+      <input matInput [(ngModel)]="m.notes" />
+    </mat-form-field>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title || !m.projectId || !m.supplierId">บันทึก</button>
+</mat-dialog-actions>

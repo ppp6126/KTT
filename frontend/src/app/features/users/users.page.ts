@@ -37,19 +37,7 @@ import { RoleDto, UserRow, UsersApi } from './users.api';
     CanDirective,
   ],
   templateUrl: './users.page.html',
-  styles: `
-    .filters {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 16px 16px 0;
-
-      mat-form-field { width: 220px; }
-      .search { flex: 1; min-width: 220px; }
-    }
-    .name { font-weight: 500; }
-    .flags { display: flex; gap: 6px; flex-wrap: wrap; }
-  `,
+  styleUrl: './users.page.scss',
 })
 export class UsersPage implements OnInit {
   private readonly api = inject(UsersApi);

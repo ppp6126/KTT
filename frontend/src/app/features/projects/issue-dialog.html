@@ -1,0 +1,80 @@
+<h2 mat-dialog-title>{{ data.item ? 'แก้ไข' : 'บันทึก' }}{{ m.kind === 'risk' ? 'ความเสี่ยง' : 'ปัญหา' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <mat-form-field class="full">
+    <mat-label>หัวข้อ</mat-label>
+    <input matInput [(ngModel)]="m.title" required [disabled]="!data.canEdit" />
+  </mat-form-field>
+  <mat-form-field class="full">
+    <mat-label>รายละเอียด</mat-label>
+    <textarea matInput rows="3" [(ngModel)]="m.description" [disabled]="!data.canEdit"></textarea>
+  </mat-form-field>
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>ประเภท</mat-label>
+      <mat-select [(ngModel)]="m.kind" [disabled]="!data.canEdit">
+        <mat-option value="issue">ปัญหา (เกิดแล้ว)</mat-option>
+        <mat-option value="risk">ความเสี่ยง (อาจเกิด)</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ความรุนแรง</mat-label>
+      <mat-select [(ngModel)]="m.severity" [disabled]="!data.canEdit">
+        @for (s of severities; track s[0]) {
+          <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (m.kind === 'risk') {
+      <mat-form-field>
+        <mat-label>โอกาสเกิด</mat-label>
+        <mat-select [(ngModel)]="m.likelihood" [disabled]="!data.canEdit">
+          <mat-option value="low">ต่ำ</mat-option>
+          <mat-option value="medium">ปานกลาง</mat-option>
+          <mat-option value="high">สูง</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>สถานะ</mat-label>
+      <mat-select [(ngModel)]="m.status" [disabled]="!data.canEdit">
+        @for (s of statuses; track s[0]) {
+          <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ผู้รับผิดชอบ</mat-label>
+      <mat-select [(ngModel)]="m.ownerId" [disabled]="!data.canEdit">
+        <mat-option [value]="null">–</mat-option>
+        @for (u of users(); track u.id) {
+          <mat-option [value]="u.id">{{ u.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>กำหนดแก้ไข</mat-label>
+      <input matInput type="date" [(ngModel)]="m.dueDate" [disabled]="!data.canEdit" />
+    </mat-form-field>
+  </div>
+  <mat-form-field class="full">
+    <mat-label>{{ m.kind === 'risk' ? 'แผนรับมือ / ผลการจัดการ' : 'วิธีแก้ไข / ผลการแก้ไข' }}</mat-label>
+    <textarea matInput rows="2" [(ngModel)]="m.resolution" [disabled]="!data.canEdit"></textarea>
+  </mat-form-field>
+  @if (data.item) {
+    <h3>รูปและไฟล์</h3>
+    <app-attachment-panel ownerType="project_issue" [ownerId]="data.item.id" [canWrite]="data.canEdit" defaultCategory="site_photo" />
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (data.item && data.canEdit) {
+    <button mat-button (click)="remove()">ลบ</button>
+  }
+  <span style="flex:1"></span>
+  <button mat-button mat-dialog-close>ปิด</button>
+  @if (data.canEdit) {
+    <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title.trim()">บันทึก</button>
+  }
+</mat-dialog-actions>

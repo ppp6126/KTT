@@ -33,89 +33,8 @@ export function fromLocalInput(v: string): string | null {
 @Component({
   selector: 'app-ticket-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, CustomerPicker],
-  template: `
-    <h2 mat-dialog-title>{{ t ? 'แก้ไขงานแจ้งซ่อม ' + t.docNo : 'รับแจ้งซ่อม' }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      <div class="grid2">
-        <mat-form-field class="span">
-          <mat-label>โครงการที่ส่งมอบแล้ว</mat-label>
-          <mat-select [(ngModel)]="m.projectId" (selectionChange)="onProject()">
-            <mat-option [value]="null">– ไม่ใช่งานของเรา / งานซ่อมทั่วไป –</mat-option>
-            @for (p of projects(); track p.id) {
-              <mat-option [value]="p.id">{{ p.code }} {{ p.name }} ({{ p.customerName }})</mat-option>
-            }
-          </mat-select>
-          <mat-hint>เลือกโครงการเพื่อตรวจระยะรับประกันให้อัตโนมัติ</mat-hint>
-        </mat-form-field>
-        @if (!m.projectId) {
-          <div class="span picker"><app-customer-picker [(customerId)]="m.customerId" [initialName]="t?.customerName ?? null" [required]="true" /></div>
-        }
-        <mat-form-field class="span">
-          <mat-label>เรื่องที่แจ้ง</mat-label>
-          <input matInput [(ngModel)]="m.title" required placeholder="เช่น น้ำซึมฝ้าห้องน้ำชั้น 2" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>หมวด</mat-label>
-          <mat-select [(ngModel)]="m.category">
-            @for (c of categories; track c[0]) {
-              <mat-option [value]="c[0]">{{ c[1] }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>ความเร่งด่วน</mat-label>
-          <mat-select [(ngModel)]="m.priority">
-            @for (c of priorities; track c[0]) {
-              <mat-option [value]="c[0]">{{ c[1].label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>แจ้งทาง</mat-label>
-          <mat-select [(ngModel)]="m.channel">
-            @for (c of channels; track c[0]) {
-              <mat-option [value]="c[0]">{{ c[1] }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>วันเวลาที่แจ้ง</mat-label>
-          <input matInput type="datetime-local" [(ngModel)]="reportedAt" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>ผู้แจ้ง</mat-label>
-          <input matInput [(ngModel)]="m.reporterName" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>เบอร์ติดต่อ</mat-label>
-          <input matInput type="tel" [(ngModel)]="m.reporterPhone" />
-        </mat-form-field>
-        <mat-form-field class="span">
-          <mat-label>รายละเอียด</mat-label>
-          <textarea matInput rows="3" [(ngModel)]="m.description"></textarea>
-        </mat-form-field>
-        <mat-form-field class="span">
-          <mat-label>สถานที่ (เว้นว่างใช้ที่อยู่ไซต์งาน)</mat-label>
-          <input matInput [(ngModel)]="m.siteAddress" />
-        </mat-form-field>
-      </div>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>ยกเลิก</button>
-      <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title || (!m.projectId && !m.customerId)">บันทึก</button>
-    </mat-dialog-actions>
-  `,
-  styles: `
-    .content { width: min(660px, 92vw); }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 4px; }
-    .span { grid-column: 1 / -1; }
-    .picker { margin-bottom: 14px; }
-    @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
-    .err { color: var(--ktt-danger); }
-  `,
+  templateUrl: './ticket-dialog.html',
+  styleUrl: './ticket-dialog.scss',
 })
 export class TicketDialog {
   private readonly api = inject(ServiceApi);
@@ -170,36 +89,8 @@ export class TicketDialog {
 @Component({
   selector: 'app-schedule-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule],
-  template: `
-    <h2 mat-dialog-title>นัดหมายเข้าซ่อม {{ t.docNo }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      <mat-form-field class="full">
-        <mat-label>ผู้รับผิดชอบ / ช่าง</mat-label>
-        <mat-select [(ngModel)]="assigneeId">
-          <mat-option [value]="null">– ยังไม่ระบุ –</mat-option>
-          @for (u of users(); track u.id) {
-            <mat-option [value]="u.id">{{ u.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field class="full">
-        <mat-label>วันเวลานัด</mat-label>
-        <input matInput type="datetime-local" [(ngModel)]="at" />
-      </mat-form-field>
-      <mat-form-field class="full">
-        <mat-label>บันทึก (เช่น ลูกค้าสะดวกช่วงเช้า)</mat-label>
-        <input matInput [(ngModel)]="note" />
-      </mat-form-field>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>ยกเลิก</button>
-      <button mat-flat-button (click)="save()" [disabled]="busy() || (!assigneeId && !at)">บันทึกนัด</button>
-    </mat-dialog-actions>
-  `,
-  styles: `.content { width: min(420px, 86vw); } .full { width: 100%; } .err { color: var(--ktt-danger); }`,
+  templateUrl: './schedule-dialog.html',
+  styleUrl: './schedule-dialog.scss',
 })
 export class ScheduleDialog {
   private readonly api = inject(ServiceApi);
@@ -229,41 +120,8 @@ export class ScheduleDialog {
 @Component({
   selector: 'app-resolve-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MoneyPipe],
-  template: `
-    <h2 mat-dialog-title>บันทึกซ่อมเสร็จ {{ t.docNo }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      <mat-form-field class="full">
-        <mat-label>สาเหตุและวิธีแก้ไข</mat-label>
-        <textarea matInput rows="3" [(ngModel)]="m.resolution" required></textarea>
-      </mat-form-field>
-      <div class="three">
-        <mat-form-field><mat-label>ค่าแรง (ต้นทุน)</mat-label><input matInput type="number" min="0" [(ngModel)]="m.laborCost" /></mat-form-field>
-        <mat-form-field><mat-label>ค่าวัสดุ (ต้นทุน)</mat-label><input matInput type="number" min="0" [(ngModel)]="m.materialCost" /></mat-form-field>
-        <mat-form-field>
-          <mat-label>เรียกเก็บลูกค้า</mat-label>
-          <input matInput type="number" min="0" [(ngModel)]="m.chargeAmount" [disabled]="t.inWarranty" />
-          @if (t.inWarranty) {
-            <mat-hint>อยู่ในประกัน ไม่เรียกเก็บ</mat-hint>
-          }
-        </mat-form-field>
-      </div>
-      <p class="muted small">ต้นทุนรวม {{ (+m.laborCost || 0) + (+m.materialCost || 0) | money }} บาท{{ t.inWarranty ? ' เป็นค่าใช้จ่ายรับประกันของโครงการ' : '' }} · ถ่ายรูปหลังซ่อมแนบได้ที่หน้างานแจ้งซ่อม</p>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>ยกเลิก</button>
-      <button mat-flat-button (click)="save()" [disabled]="busy() || !m.resolution">ซ่อมเสร็จ</button>
-    </mat-dialog-actions>
-  `,
-  styles: `
-    .content { width: min(560px, 90vw); }
-    .full { width: 100%; }
-    .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    @media (max-width: 600px) { .three { grid-template-columns: 1fr; } }
-    .err { color: var(--ktt-danger); }
-  `,
+  templateUrl: './resolve-dialog.html',
+  styleUrl: './resolve-dialog.scss',
 })
 export class ResolveDialog {
   private readonly api = inject(ServiceApi);
@@ -292,83 +150,8 @@ export class ResolveDialog {
 @Component({
   selector: 'app-survey-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatButtonToggleModule, MatIconModule, CustomerPicker],
-  template: `
-    <h2 mat-dialog-title>บันทึกความพึงพอใจลูกค้า</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      @if (data?.label) {
-        <p class="muted">{{ data!.label }}</p>
-      } @else {
-        <mat-form-field class="full">
-          <mat-label>โครงการ</mat-label>
-          <mat-select [(ngModel)]="m.projectId">
-            <mat-option [value]="null">– ไม่ระบุโครงการ –</mat-option>
-            @for (p of projects(); track p.id) {
-              <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        @if (!m.projectId) {
-          <div class="picker"><app-customer-picker [(customerId)]="m.customerId" [required]="true" /></div>
-        }
-      }
-      <div class="three">
-        <mat-form-field><mat-label>วันที่สอบถาม</mat-label><input matInput type="date" [(ngModel)]="m.surveyDate" [max]="today" /></mat-form-field>
-        <mat-form-field>
-          <mat-label>วิธีสอบถาม</mat-label>
-          <mat-select [(ngModel)]="m.method">
-            @for (x of methods; track x[0]) {
-              <mat-option [value]="x[0]">{{ x[1] }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field><mat-label>ผู้ตอบ</mat-label><input matInput [(ngModel)]="m.respondent" /></mat-form-field>
-      </div>
-      <fieldset>
-        <legend>คะแนน 1 (ไม่พอใจมาก) ถึง 5 (พอใจมาก)</legend>
-        @for (q of questions; track q.key) {
-          <div class="row">
-            <span class="lbl">{{ q.label }}{{ q.key === 'overall' ? ' *' : '' }}</span>
-            <div class="stars" role="radiogroup" [attr.aria-label]="q.label">
-              @for (n of [1, 2, 3, 4, 5]; track n) {
-                <button type="button" role="radio" [attr.aria-checked]="m[q.key] === n" [class.on]="m[q.key] !== null && n <= m[q.key]!" (click)="m[q.key] = n">{{ n }}</button>
-              }
-            </div>
-          </div>
-        }
-        <div class="row">
-          <span class="lbl">จะแนะนำต่อหรือไม่</span>
-          <mat-button-toggle-group [(ngModel)]="m.recommend" hideSingleSelectionIndicator aria-label="แนะนำต่อ">
-            <mat-button-toggle [value]="true">แนะนำ</mat-button-toggle>
-            <mat-button-toggle [value]="false">ไม่แนะนำ</mat-button-toggle>
-            <mat-button-toggle [value]="null">ไม่ตอบ</mat-button-toggle>
-          </mat-button-toggle-group>
-        </div>
-      </fieldset>
-      <mat-form-field class="full"><mat-label>ความเห็นลูกค้า</mat-label><textarea matInput rows="3" [(ngModel)]="m.comment"></textarea></mat-form-field>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>ยกเลิก</button>
-      <button mat-flat-button (click)="save()" [disabled]="busy() || !m.overall || (!m.projectId && !m.customerId && !m.ticketId)">บันทึก</button>
-    </mat-dialog-actions>
-  `,
-  styles: `
-    .content { width: min(600px, 92vw); }
-    .full { width: 100%; }
-    .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    @media (max-width: 600px) { .three { grid-template-columns: 1fr; } }
-    .picker { margin-bottom: 14px; }
-    fieldset { border: 1px solid var(--ktt-line); border-radius: 8px; padding: 8px 14px 12px; margin: 0 0 14px; }
-    legend { color: var(--ktt-steel); font-size: 0.85rem; padding: 0 4px; }
-    .row { display: flex; align-items: center; gap: 12px; padding: 4px 0; flex-wrap: wrap; }
-    .lbl { width: 170px; }
-    .stars { display: flex; gap: 4px; }
-    .stars button { width: 36px; height: 36px; border-radius: 6px; border: 1px solid var(--ktt-line); background: #fff; font: inherit; cursor: pointer; }
-    .stars button.on { background: #2a78d6; border-color: #2a78d6; color: #fff; }
-    .err { color: var(--ktt-danger); }
-  `,
+  templateUrl: './survey-dialog.html',
+  styleUrl: './survey-dialog.scss',
 })
 export class SurveyDialog implements OnInit {
   private readonly api = inject(ServiceApi);

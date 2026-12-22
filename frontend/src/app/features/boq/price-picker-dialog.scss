@@ -1,0 +1,7 @@
+.content { width: min(620px, 86vw); display: flex; flex-direction: column; gap: 12px; }
+.w-full { width: 100%; }
+.list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+.list button { display: grid; grid-template-columns: 90px 1fr 60px 100px; gap: 8px; width: 100%; padding: 8px; border: 0; border-bottom: 1px solid var(--ktt-line); background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.list button:hover, .list button:focus-visible { background: #eef3f6; }
+.code { font-variant-numeric: tabular-nums; color: var(--ktt-steel); }
+.empty { padding: 16px; text-align: center; }

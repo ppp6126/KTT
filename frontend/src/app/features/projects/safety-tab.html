@@ -1,0 +1,36 @@
+<div class="head">
+  <div class="stats small">
+    <span>Toolbox talk {{ count('toolbox') }} ครั้ง</span>
+    <span>เหตุเกือบเกิด {{ count('near_miss') }}</span>
+    <span [class.late]="count('incident') > 0">อุบัติเหตุ {{ count('incident') }}</span>
+  </div>
+  <span class="grow"></span>
+  @if (canEdit()) {
+    <button mat-flat-button (click)="open(null)"><mat-icon>add</mat-icon> บันทึก</button>
+  }
+</div>
+<div class="scroll">
+  <table class="t">
+    <thead><tr><th>วันที่</th><th>ประเภท</th><th>หัวข้อ</th><th class="num">คน</th><th>ความรุนแรง</th><th>สถานะ</th><th class="num">รูป</th></tr></thead>
+    <tbody>
+      @for (r of rows(); track r.id) {
+        <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
+          <td class="small">{{ r.logDate | thDate }}</td>
+          <td class="small"><mat-icon class="sm">{{ kinds[r.kind].icon }}</mat-icon> {{ kinds[r.kind].label }}</td>
+          <td>
+            {{ r.title }}
+            @if (r.injuredCount > 0) {
+              <span class="late small">บาดเจ็บ {{ r.injuredCount }} คน</span>
+            }
+          </td>
+          <td class="num">{{ r.peopleCount ?? '' }}</td>
+          <td><span class="chip" [class]="sev[r.severity].tone">{{ sev[r.severity].label }}</span></td>
+          <td class="small">{{ r.status === 'open' ? 'ติดตาม' : 'ปิดแล้ว' }}</td>
+          <td class="num">{{ r.photos || '' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="empty muted">ยังไม่มีบันทึกความปลอดภัย</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

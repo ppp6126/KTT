@@ -1,0 +1,9 @@
+.content { width: min(620px, 90vw); }
+.grid { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 12px; }
+.full { width: 100%; margin-top: 12px; }
+.err { color: var(--ktt-danger); }
+.t { width: 100%; border-collapse: collapse; }
+.t th, .t td { padding: 6px; border-bottom: 1px solid var(--ktt-line); text-align: left; }
+.t th { color: var(--ktt-steel); font-weight: 500; }
+.t tfoot td { font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }

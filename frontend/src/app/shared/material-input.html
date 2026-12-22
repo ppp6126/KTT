@@ -1,0 +1,20 @@
+<div class="wrap">
+  <input
+    [(ngModel)]="text"
+    (ngModelChange)="onType($event)"
+    [matAutocomplete]="auto"
+    [disabled]="disabled()"
+    [attr.aria-label]="label()"
+    [placeholder]="placeholder()"
+  />
+  @if (code()) {
+    <span class="code" title="ผูกกับวัสดุในฐานราคา">{{ code() }}</span>
+  }
+</div>
+<mat-autocomplete #auto="matAutocomplete" (optionSelected)="pick($event.option.value)" [displayWith]="display">
+  @for (m of options(); track m.id) {
+    <mat-option [value]="m">
+      <span class="opt-code">{{ m.code }}</span> {{ m.name }} <span class="opt-unit">/{{ m.unit }}</span>
+    </mat-option>
+  }
+</mat-autocomplete>

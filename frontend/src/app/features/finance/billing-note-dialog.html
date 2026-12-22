@@ -1,0 +1,44 @@
+<h2 mat-dialog-title>ทำใบวางบิล</h2>
+<mat-dialog-content class="content wide">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <app-customer-picker label="ลูกค้า *" [required]="true" [customerId]="customerId()" (customerIdChange)="pick($event)" />
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>วันที่วางบิล</mat-label>
+      <input matInput type="date" [(ngModel)]="docDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>นัดชำระ</mat-label>
+      <input matInput type="date" [(ngModel)]="dueDate" />
+    </mat-form-field>
+  </div>
+  @if (customerId()) {
+    <table class="inv">
+      <thead><tr><th></th><th>เลขที่</th><th>วันที่</th><th>ครบกำหนด</th><th class="num">ค้างชำระ</th></tr></thead>
+      <tbody>
+        @for (r of invoices(); track r.id) {
+          <tr>
+            <td><mat-checkbox [checked]="sel().has(r.id)" (change)="toggle(r.id)" [attr.aria-label]="'เลือก ' + r.docNo" /></td>
+            <td>{{ dt[r.docType].short }} {{ r.docNo }}</td>
+            <td>{{ r.docDate | thDate }}</td>
+            <td [class.bad]="r.overdue">{{ r.dueDate | thDate }}</td>
+            <td class="num">{{ r.outstanding | money }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="muted">ลูกค้ารายนี้ไม่มีใบแจ้งหนี้ค้างชำระ</td></tr>
+        }
+      </tbody>
+    </table>
+    <p class="num"><strong>รวม {{ selectedTotal() | money }} บาท</strong></p>
+  }
+  <mat-form-field class="full">
+    <mat-label>หมายเหตุ</mat-label>
+    <input matInput [(ngModel)]="notes" />
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !sel().size">สร้างใบวางบิล</button>
+</mat-dialog-actions>

@@ -26,69 +26,8 @@ function toLocalInput(iso: string | null): string {
 @Component({
   selector: 'app-lead-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, CustomerPicker],
-  template: `
-    <h2 mat-dialog-title>{{ data.lead ? 'แก้ไขลีด' : 'เพิ่มลีด' }}</h2>
-    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <mat-dialog-content class="content">
-        @if (error()) {
-          <p class="err" role="alert">{{ error() }}</p>
-        }
-        <app-customer-picker
-          label="ลูกค้า *"
-          [required]="true"
-          [initialName]="data.lead?.customerName ?? data.customerName ?? null"
-          [customerId]="form.controls.customerId.value || null"
-          (customerIdChange)="form.controls.customerId.setValue($event ?? '')"
-        />
-        <mat-form-field>
-          <mat-label>ชื่องาน</mat-label>
-          <input matInput formControlName="title" placeholder="เช่น ต่อเติมครัวหลังบ้าน" />
-        </mat-form-field>
-        <div class="two">
-          <mat-form-field>
-            <mat-label>ประเภทงาน</mat-label>
-            <mat-select formControlName="jobType">
-              @for (j of jobTypes; track j[0]) {
-                <mat-option [value]="j[0]">{{ j[1] }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>งบประมาณลูกค้า (บาท)</mat-label>
-            <input matInput type="number" min="0" formControlName="budgetEst" />
-          </mat-form-field>
-        </div>
-        <mat-form-field>
-          <mat-label>ที่ตั้งไซต์งาน</mat-label>
-          <textarea matInput rows="2" formControlName="siteAddress"></textarea>
-        </mat-form-field>
-        <div class="two">
-          <mat-form-field>
-            <mat-label>ผู้รับผิดชอบ</mat-label>
-            <mat-select formControlName="ownerId">
-              @for (u of users(); track u.id) {
-                <mat-option [value]="u.id">{{ u.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>นัดติดตามผล</mat-label>
-            <input matInput type="date" formControlName="nextFollowup" />
-          </mat-form-field>
-        </div>
-      </mat-dialog-content>
-      <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close>ยกเลิก</button>
-        <button mat-flat-button type="submit" [disabled]="busy()">{{ data.lead ? 'บันทึก' : 'เพิ่มลีด' }}</button>
-      </mat-dialog-actions>
-    </form>
-  `,
-  styles: `
-    .content { display: flex; flex-direction: column; gap: 4px; width: min(560px, 82vw); }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
-    .err { color: var(--ktt-danger); margin: 0 0 8px; }
-  `,
+  templateUrl: './lead-dialog.html',
+  styleUrl: './lead-dialog.scss',
 })
 export class LeadDialog implements OnInit {
   readonly data = inject<LeadDialogData>(MAT_DIALOG_DATA);

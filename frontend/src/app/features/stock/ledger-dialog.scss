@@ -1,0 +1,5 @@
+.t { width: min(900px, 86vw); border-collapse: collapse; font-size: 0.9rem; }
+.t th, .t td { padding: 6px; border-bottom: 1px solid var(--ktt-line); text-align: left; }
+.t th { color: var(--ktt-steel); font-weight: 500; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.out { color: var(--ktt-danger); }

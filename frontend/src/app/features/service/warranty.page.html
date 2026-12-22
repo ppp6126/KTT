@@ -1,0 +1,46 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>รับประกันผลงาน</h1>
+      <p>โครงการที่ส่งมอบแล้ว: วันสิ้นสุดรับประกัน = วันส่งมอบจริง + ระยะรับประกันในสัญญา (แก้เป็นรายโครงการได้)</p>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="filters">
+      <mat-button-toggle-group [(ngModel)]="state" (change)="load()" hideSingleSelectionIndicator aria-label="สถานะ">
+        <mat-button-toggle value="">ทั้งหมด</mat-button-toggle>
+        <mat-button-toggle value="active">อยู่ในประกัน</mat-button-toggle>
+        <mat-button-toggle value="expiring">ใกล้หมด (30 วัน)</mat-button-toggle>
+        <mat-button-toggle value="expired">หมดประกัน</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <div class="table-scroll">
+      <table class="grid">
+        <thead><tr><th>โครงการ</th><th>ลูกค้า</th><th>ส่งมอบ</th><th>ระยะประกัน</th><th>สิ้นสุด</th><th class="num">เหลือ</th><th>สถานะ</th><th class="num">แจ้งซ่อม (ค้าง/ทั้งหมด)</th><th class="num">ค่าซ่อมในประกัน</th><th></th></tr></thead>
+        <tbody>
+          @for (r of rows(); track r.projectId) {
+            <tr>
+              <td><a [routerLink]="['/projects', r.projectId]" class="no">{{ r.code }}</a> {{ r.name }}</td>
+              <td class="small">{{ r.customerName }}</td>
+              <td class="small">{{ r.handoverDate | thDate }}</td>
+              <td class="small">{{ r.overridden ? 'กำหนดเอง' : r.contractMonths ? r.contractMonths + ' เดือน' : 'ค่าตั้งต้น' }}</td>
+              <td class="small">{{ r.warrantyEnd | thDate }}</td>
+              <td class="num">{{ r.daysLeft === null ? '–' : r.daysLeft < 0 ? '–' : r.daysLeft + ' วัน' }}</td>
+              <td><span class="chip" [class]="ws[r.state].tone">{{ ws[r.state].label }}</span></td>
+              <td class="num"><a [routerLink]="['/service/tickets']" [class.bad]="r.openTickets">{{ r.openTickets }}</a> / {{ r.totalTickets }}</td>
+              <td class="num">{{ r.warrantyCost | money }}</td>
+              <td class="nowrap">
+                @if (canWrite) {
+                  <button mat-button (click)="survey(r)">สอบถามความพึงพอใจ</button>
+                  <button mat-icon-button (click)="override(r)" aria-label="กำหนดวันสิ้นสุดเอง"><mat-icon>edit_calendar</mat-icon></button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="10" class="empty muted">ยังไม่มีโครงการที่ส่งมอบ (บันทึกวันเสร็จจริงในหน้าโครงการ)</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,103 @@
+<div class="page wide">
+  <div class="page-head no-print">
+    <div>
+      <h1>รายงานภาษี</h1>
+      <p>รายงานภาษีขาย ภาษีซื้อ และหนังสือรับรองหัก ณ ที่จ่ายรายเดือน พิมพ์หรือส่งออก CSV เพื่อยื่นแบบ</p>
+    </div>
+    <div class="actions">
+      <button mat-stroked-button (click)="csv()"><mat-icon>download</mat-icon> CSV</button>
+      <button mat-flat-button class="btn-primary" (click)="print()"><mat-icon>print</mat-icon> พิมพ์</button>
+    </div>
+  </div>
+
+  <div class="panel no-print">
+    <div class="filters">
+      <mat-button-toggle-group [ngModel]="kind()" (ngModelChange)="kind.set($event); load()" aria-label="รายงาน" hideSingleSelectionIndicator>
+        <mat-button-toggle value="sales">ภาษีขาย</mat-button-toggle>
+        <mat-button-toggle value="purchase">ภาษีซื้อ</mat-button-toggle>
+        <mat-button-toggle value="pnd3">ภ.ง.ด.3</mat-button-toggle>
+        <mat-button-toggle value="pnd53">ภ.ง.ด.53</mat-button-toggle>
+      </mat-button-toggle-group>
+      <button mat-icon-button (click)="shift(-1)" aria-label="เดือนก่อน"><mat-icon>chevron_left</mat-icon></button>
+      <label class="month">
+        <span class="sr-only">เดือนภาษี</span>
+        <input type="month" [ngModel]="period()" (ngModelChange)="period.set($event); load()" [max]="thisMonth" />
+      </label>
+      <button mat-icon-button (click)="shift(1)" [disabled]="period() >= thisMonth" aria-label="เดือนถัดไป"><mat-icon>chevron_right</mat-icon></button>
+      <b>{{ periodText() }}</b>
+    </div>
+  </div>
+
+  <section class="panel sheet">
+    <div class="head">
+      <h2>{{ title() }}</h2>
+      <div>เดือนภาษี {{ periodText() }}</div>
+      <div>ชื่อผู้ประกอบการ {{ company()?.nameTh }} &nbsp; เลขประจำตัวผู้เสียภาษี {{ company()?.taxId | taxId }} &nbsp; {{ !company()?.branchNo || company()?.branchNo === '00000' ? 'สำนักงานใหญ่' : 'สาขา ' + company()?.branchNo }}</div>
+    </div>
+    <div class="scroll">
+      @if (vat(); as r) {
+        <table class="grid">
+          <thead>
+            <tr>
+              <th class="num">ลำดับ</th><th>วันที่</th><th>เลขที่ใบกำกับภาษี</th><th>{{ r.kind === 'sales' ? 'ชื่อผู้ซื้อ' : 'ชื่อผู้ขาย' }}</th><th>เลขผู้เสียภาษี</th><th>สาขา</th>
+              <th class="num">มูลค่าสินค้า/บริการ</th><th class="num">ภาษีมูลค่าเพิ่ม</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of r.rows; track $index; let i = $index) {
+              <tr [class.void]="row.note">
+                <td class="num">{{ i + 1 }}</td>
+                <td class="small">{{ row.date | thDate }}</td>
+                <td class="no">
+                  @if (r.kind === 'purchase') {
+                    <a class="no-print-link" [routerLink]="['/ap/bills', row.refId]">{{ row.docNo }}</a>
+                  } @else {
+                    <a class="no-print-link" [routerLink]="['/finance/docs', row.refId]">{{ row.docNo }}</a>
+                  }
+                </td>
+                <td>{{ row.partyName }}{{ row.note ? ' (' + row.note + ')' : '' }}</td>
+                <td class="small">{{ row.partyTaxId | taxId }}</td>
+                <td class="small">{{ row.partyBranch || 'สนญ.' }}</td>
+                <td class="num">{{ row.base | money }}</td>
+                <td class="num">{{ row.vat | money }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="empty muted">ไม่มีรายการในเดือนนี้</td></tr>
+            }
+          </tbody>
+          <tfoot><tr><td colspan="6">รวม</td><td class="num">{{ r.totalBase | money }}</td><td class="num">{{ r.totalVat | money }}</td></tr></tfoot>
+        </table>
+      }
+      @if (wht(); as r) {
+        <table class="grid">
+          <thead>
+            <tr><th class="num">ลำดับ</th><th>เลขผู้เสียภาษี</th><th>ชื่อและที่อยู่ผู้มีเงินได้</th><th>วันที่จ่าย</th><th>ประเภทเงินได้</th><th class="num">อัตรา</th><th class="num">จำนวนเงินที่จ่าย</th><th class="num">ภาษีที่หัก</th><th>50 ทวิ</th></tr>
+          </thead>
+          <tbody>
+            @for (row of r.rows; track row.certificateId; let i = $index) {
+              <tr>
+                <td class="num">{{ i + 1 }}</td>
+                <td class="small">{{ row.payeeTaxId | taxId }}</td>
+                <td>{{ row.payeeName }}<div class="small muted">{{ row.payeeAddress }}</div></td>
+                <td class="small">{{ row.payDate | thDate }}</td>
+                <td class="small">{{ row.incomeType }}</td>
+                <td class="num">{{ row.rate }}%</td>
+                <td class="num">{{ row.amount | money }}</td>
+                <td class="num">{{ row.wht | money }}</td>
+                <td class="small"><a class="no-print-link" [routerLink]="['/print/wht', row.certificateId]" target="_blank">{{ row.certNo }}</a></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="9" class="empty muted">ไม่มีรายการในเดือนนี้</td></tr>
+            }
+          </tbody>
+          <tfoot><tr><td colspan="6">รวม {{ r.rows.length }} ราย</td><td class="num">{{ r.totalAmount | money }}</td><td class="num">{{ r.totalWht | money }}</td><td></td></tr></tfoot>
+        </table>
+      }
+    </div>
+    @if (kind() === 'sales' || kind() === 'purchase') {
+      <p class="small muted note">
+        {{ kind() === 'sales' ? 'ภาษีขายนับจากใบกำกับภาษีที่ออกในเดือน (ใบเสร็จรับเงิน/ใบกำกับภาษีเมื่อรับชำระ และใบแจ้งหนี้/ใบกำกับภาษี) หักด้วยใบลดหนี้' : 'ภาษีซื้อนับจากใบตั้งหนี้ที่เป็นใบกำกับภาษีและเลือกยื่นในเดือนนี้' }}
+      </p>
+    }
+  </section>
+</div>

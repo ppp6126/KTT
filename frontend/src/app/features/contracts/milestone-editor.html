@@ -1,0 +1,25 @@
+<table class="ms">
+  <thead><tr><th style="width:36px">งวด</th><th>ชื่องวด / เงื่อนไขการส่งมอบ</th><th style="width:84px" class="num">%</th><th style="width:120px" class="num">จำนวนเงิน</th><th style="width:150px">กำหนด</th><th style="width:40px"></th></tr></thead>
+  <tbody>
+    @for (m of items; track $index; let i = $index) {
+      <tr>
+        <td class="num">{{ i + 1 }}</td>
+        <td>
+          <input [(ngModel)]="m.name" [disabled]="m.editable === false" aria-label="ชื่องวด" placeholder="เช่น งานฐานรากแล้วเสร็จ" />
+        </td>
+        <td><input type="number" min="0" max="100" step="any" [(ngModel)]="m.pct" [disabled]="m.editable === false" aria-label="% งวด" /></td>
+        <td class="num">{{ amountOf(m.pct) | money }}</td>
+        <td><input type="date" [(ngModel)]="m.dueDate" [disabled]="m.editable === false" aria-label="กำหนด" /></td>
+        <td>
+          @if (m.editable !== false) {
+            <button mat-icon-button (click)="items.splice(i, 1)" aria-label="ลบงวด"><mat-icon>close</mat-icon></button>
+          }
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
+<div class="sum">
+  <button mat-button (click)="items.push({ id: null, name: 'งวดที่ ' + (items.length + 1), criteria: null, pct: 0, dueDate: null })"><mat-icon>add</mat-icon> เพิ่มงวด</button>
+  <span>รวม <strong [class.bad]="Math.abs(totalPct() - 100) > 0.01">{{ totalPct() }}%</strong> = {{ amountOf(totalPct()) | money }} บาท</span>
+</div>

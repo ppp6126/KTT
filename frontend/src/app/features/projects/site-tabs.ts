@@ -48,42 +48,7 @@ const TABLE = `
 @Component({
   selector: 'app-daily-tab',
   imports: [RouterLink, MatButtonModule, MatIconModule, ThDatePipe],
-  template: `
-    <div class="head">
-      <span class="muted small">โฟร์แมนส่งรายงานทุกวัน ความคืบหน้าที่กรอกจะอัปเดตแผนงานและ S-Curve</span>
-      <span class="grow"></span>
-      @if (canReport()) {
-        <a mat-flat-button [routerLink]="['/projects', projectId(), 'daily', 'new']"><mat-icon>edit_note</mat-icon> เขียนรายงานวันนี้</a>
-      }
-    </div>
-    <div class="scroll">
-      <table class="t">
-        <thead><tr><th>วันที่</th><th>สถานะ</th><th>อากาศ</th><th class="num">คนงาน</th><th>งานที่ทำ</th><th class="num">รูป</th><th>ผู้รายงาน</th></tr></thead>
-        <tbody>
-          @for (r of rows(); track r.id) {
-            <tr class="clickable" [routerLink]="['/daily-reports', r.id]" tabindex="0">
-              <td>{{ r.reportDate | thDate }}</td>
-              <td><span class="chip" [class]="st[r.status].tone">{{ st[r.status].label }}</span></td>
-              <td class="small">
-                @if (r.weatherAm) {
-                  <mat-icon class="sm" [attr.aria-label]="w[r.weatherAm].label">{{ w[r.weatherAm].icon }}</mat-icon>
-                }
-                @if (r.weatherPm && r.weatherPm !== r.weatherAm) {
-                  <mat-icon class="sm" [attr.aria-label]="w[r.weatherPm].label">{{ w[r.weatherPm].icon }}</mat-icon>
-                }
-              </td>
-              <td class="num">{{ r.workersTotal }}</td>
-              <td class="small clip">{{ r.summary }}</td>
-              <td class="num">{{ r.photos || '' }}</td>
-              <td class="small">{{ r.createdByName }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="7" class="empty muted">ยังไม่มีรายงานประจำวัน</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  `,
+  templateUrl: './daily-tab.html',
   styles: TABLE,
 })
 export class DailyTab implements OnInit {
@@ -105,45 +70,7 @@ export class DailyTab implements OnInit {
 @Component({
   selector: 'app-issues-tab',
   imports: [FormsModule, MatButtonModule, MatIconModule, MatButtonToggleModule, ThDatePipe],
-  template: `
-    <div class="head">
-      <mat-button-toggle-group [(ngModel)]="filter" aria-label="กรอง" hideSingleSelectionIndicator>
-        <mat-button-toggle value="open">ยังไม่ปิด</mat-button-toggle>
-        <mat-button-toggle value="issue">ปัญหา</mat-button-toggle>
-        <mat-button-toggle value="risk">ความเสี่ยง</mat-button-toggle>
-        <mat-button-toggle value="all">ทั้งหมด</mat-button-toggle>
-      </mat-button-toggle-group>
-      <span class="grow"></span>
-      @if (canEdit()) {
-        <button mat-stroked-button (click)="open(null, 'risk')"><mat-icon>add</mat-icon> ความเสี่ยง</button>
-        <button mat-flat-button (click)="open(null, 'issue')"><mat-icon>add</mat-icon> ปัญหา</button>
-      }
-    </div>
-    <div class="scroll">
-      <table class="t">
-        <thead><tr><th>ประเภท</th><th>หัวข้อ</th><th>ความรุนแรง</th><th>สถานะ</th><th>ผู้รับผิดชอบ</th><th>กำหนด</th></tr></thead>
-        <tbody>
-          @for (r of shown(); track r.id) {
-            <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
-              <td class="small">{{ r.kind === 'risk' ? 'ความเสี่ยง' : 'ปัญหา' }}</td>
-              <td>
-                <div>{{ r.title }}</div>
-                @if (r.description) {
-                  <div class="muted small clip">{{ r.description }}</div>
-                }
-              </td>
-              <td><span class="chip" [class]="sev[r.severity].tone">{{ sev[r.severity].label }}</span></td>
-              <td><span class="chip" [class]="st[r.status].tone">{{ st[r.status].label }}</span></td>
-              <td class="small">{{ r.ownerName || '–' }}</td>
-              <td class="small" [class.late]="r.overdue">{{ r.dueDate | thDate }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="6" class="empty muted">ไม่มีรายการ</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  `,
+  templateUrl: './issues-tab.html',
   styles: TABLE,
 })
 export class IssuesTab implements OnInit {
@@ -196,36 +123,7 @@ export class IssuesTab implements OnInit {
 @Component({
   selector: 'app-punch-tab',
   imports: [MatButtonModule, MatIconModule, ThDatePipe],
-  template: `
-    <div class="head">
-      <span class="muted small">รายการที่ต้องแก้ก่อนส่งมอบ ช่างแก้เสร็จกด "แก้แล้ว" PM ตรวจรับ</span>
-      <span class="grow"></span>
-      <span class="small">เหลือ {{ openCount() }} / {{ rows().length }} รายการ</span>
-      @if (canEdit()) {
-        <button mat-flat-button (click)="open(null)"><mat-icon>add</mat-icon> เพิ่มรายการ</button>
-      }
-    </div>
-    <div class="scroll">
-      <table class="t">
-        <thead><tr><th class="num">#</th><th>ตำแหน่ง</th><th>รายละเอียด</th><th>ผู้รับผิดชอบ</th><th>กำหนด</th><th>สถานะ</th><th class="num">รูป</th></tr></thead>
-        <tbody>
-          @for (r of rows(); track r.id) {
-            <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
-              <td class="num">{{ r.itemNo }}</td>
-              <td class="small">{{ r.location || '–' }}</td>
-              <td class="clip">{{ r.description }}</td>
-              <td class="small">{{ r.responsible || '–' }}</td>
-              <td class="small" [class.late]="r.overdue">{{ r.dueDate | thDate }}</td>
-              <td><span class="chip" [class]="st[r.status].tone">{{ st[r.status].label }}</span></td>
-              <td class="num">{{ r.photos || '' }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="7" class="empty muted">ยังไม่มีรายการแก้ไข</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  `,
+  templateUrl: './punch-tab.html',
   styles: TABLE,
 })
 export class PunchTab implements OnInit {
@@ -265,35 +163,7 @@ export class PunchTab implements OnInit {
 @Component({
   selector: 'app-qc-tab',
   imports: [MatButtonModule, MatIconModule, ThDatePipe],
-  template: `
-    <div class="head">
-      <span class="muted small">ตรวจคุณภาพตามรายการมาตรฐาน มีข้อไม่ผ่านจะแจ้ง PM ทันที</span>
-      <span class="grow"></span>
-      @if (canEdit()) {
-        <button mat-flat-button (click)="open(null)"><mat-icon>add</mat-icon> ตรวจ QC</button>
-      }
-    </div>
-    <div class="scroll">
-      <table class="t">
-        <thead><tr><th>วันที่</th><th>หัวข้อ</th><th>งาน</th><th>ผล</th><th class="num">ผ่าน / ไม่ผ่าน</th><th>ผู้ตรวจ</th><th class="num">รูป</th></tr></thead>
-        <tbody>
-          @for (r of rows(); track r.id) {
-            <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
-              <td class="small">{{ r.inspectedOn | thDate }}</td>
-              <td>{{ r.title }}</td>
-              <td class="small">{{ r.taskName || '–' }}</td>
-              <td><span class="chip" [class]="res[r.result].tone">{{ res[r.result].label }}</span></td>
-              <td class="num">{{ r.passCount }} / {{ r.failCount }}</td>
-              <td class="small">{{ r.inspectorName || '–' }}</td>
-              <td class="num">{{ r.photos || '' }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="7" class="empty muted">ยังไม่มีการตรวจ QC</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  `,
+  templateUrl: './qc-tab.html',
   styles: TABLE,
 })
 export class QcTab implements OnInit {
@@ -338,44 +208,7 @@ export class QcTab implements OnInit {
 @Component({
   selector: 'app-safety-tab',
   imports: [MatButtonModule, MatIconModule, ThDatePipe],
-  template: `
-    <div class="head">
-      <div class="stats small">
-        <span>Toolbox talk {{ count('toolbox') }} ครั้ง</span>
-        <span>เหตุเกือบเกิด {{ count('near_miss') }}</span>
-        <span [class.late]="count('incident') > 0">อุบัติเหตุ {{ count('incident') }}</span>
-      </div>
-      <span class="grow"></span>
-      @if (canEdit()) {
-        <button mat-flat-button (click)="open(null)"><mat-icon>add</mat-icon> บันทึก</button>
-      }
-    </div>
-    <div class="scroll">
-      <table class="t">
-        <thead><tr><th>วันที่</th><th>ประเภท</th><th>หัวข้อ</th><th class="num">คน</th><th>ความรุนแรง</th><th>สถานะ</th><th class="num">รูป</th></tr></thead>
-        <tbody>
-          @for (r of rows(); track r.id) {
-            <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
-              <td class="small">{{ r.logDate | thDate }}</td>
-              <td class="small"><mat-icon class="sm">{{ kinds[r.kind].icon }}</mat-icon> {{ kinds[r.kind].label }}</td>
-              <td>
-                {{ r.title }}
-                @if (r.injuredCount > 0) {
-                  <span class="late small">บาดเจ็บ {{ r.injuredCount }} คน</span>
-                }
-              </td>
-              <td class="num">{{ r.peopleCount ?? '' }}</td>
-              <td><span class="chip" [class]="sev[r.severity].tone">{{ sev[r.severity].label }}</span></td>
-              <td class="small">{{ r.status === 'open' ? 'ติดตาม' : 'ปิดแล้ว' }}</td>
-              <td class="num">{{ r.photos || '' }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="7" class="empty muted">ยังไม่มีบันทึกความปลอดภัย</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  `,
+  templateUrl: './safety-tab.html',
   styles: TABLE + `.stats { display: flex; gap: 16px; flex-wrap: wrap; }`,
 })
 export class SafetyTab implements OnInit {

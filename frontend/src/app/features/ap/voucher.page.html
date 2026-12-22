@@ -1,0 +1,100 @@
+@if (pv(); as p) {
+  <div class="page wide">
+    <a routerLink="/ap" [state]="{ view: 'pv' }" class="back"><mat-icon>arrow_back</mat-icon> เจ้าหนี้</a>
+    <div class="page-head">
+      <div>
+        <h1>{{ p.docNo }} <span class="chip" [class]="st[p.status].tone">{{ st[p.status].label }}</span></h1>
+        <p>
+          จ่าย {{ p.supplierName }} · บันทึกโดย {{ p.createdByName }}
+          @if (p.approvedByName) {
+            · อนุมัติโดย {{ p.approvedByName }} {{ p.approvedAt | thDate: true }}
+          }
+        </p>
+      </div>
+      <div class="actions">
+        <a mat-stroked-button [routerLink]="['/print/pv', p.id]" target="_blank"><mat-icon>print</mat-icon> พิมพ์ใบสำคัญจ่าย</a>
+        @if (p.canApprove) {
+          <button mat-flat-button class="btn-primary" (click)="approve()"><mat-icon>check</mat-icon> อนุมัติจ่าย</button>
+        }
+        @if (p.canPay) {
+          <button mat-flat-button class="btn-primary" (click)="pay()"><mat-icon>payments</mat-icon> บันทึกจ่ายแล้ว</button>
+        }
+        @if (p.canVoid) {
+          <button mat-stroked-button (click)="voidPv()"><mat-icon>block</mat-icon> ยกเลิก</button>
+        }
+      </div>
+    </div>
+
+    @if (p.status === 'draft' && !p.canApprove) {
+      <p class="notice warn">รอผู้มีสิทธิ์อนุมัติ (ผู้สร้างใบสำคัญจ่ายอนุมัติเองไม่ได้)</p>
+    }
+
+    <div class="kpis">
+      <div class="kpi"><span class="label">ยอดจ่าย</span><strong>{{ p.grossAmount | money }}</strong></div>
+      <div class="kpi"><span class="label">หัก ณ ที่จ่าย</span><strong>{{ p.whtAmount | money }}</strong></div>
+      <div class="kpi"><span class="label">จ่ายสุทธิ</span><strong>{{ p.netPaid | money }}</strong></div>
+    </div>
+
+    <section class="panel panel-pad">
+      <div class="facts">
+        <div><span class="label">วันที่จ่าย</span>{{ p.payDate | thDate }}</div>
+        <div><span class="label">วิธีจ่าย</span>{{ method[p.method] }}{{ p.bankRef ? ' · ' + p.bankRef : '' }}</div>
+        <div><span class="label">เลขผู้เสียภาษี</span>{{ p.supplierTaxId || '–' }}</div>
+        <div><span class="label">บัญชีผู้รับ</span>{{ p.supplierBank || '–' }}</div>
+        @if (p.notes) {
+          <div class="wide-cell"><span class="label">หมายเหตุ</span>{{ p.notes }}</div>
+        }
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="sec-head"><h2>รายการที่จ่าย</h2></div>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>ใบตั้งหนี้</th><th>ใบกำกับผู้ขาย</th><th>วันที่</th><th>ประเภท</th><th class="num">ยอดใบตั้งหนี้</th><th class="num">จ่ายครั้งนี้</th><th class="num">หัก ณ ที่จ่าย</th></tr></thead>
+          <tbody>
+            @for (l of p.lines; track l.billId) {
+              <tr class="clickable" [routerLink]="['/ap/bills', l.billId]">
+                <td class="no">{{ l.billNo }}</td>
+                <td class="small">{{ l.supplierInvoiceNo || '–' }}</td>
+                <td class="small">{{ l.billDate | thDate }}</td>
+                <td class="small">{{ cat[l.category] }}</td>
+                <td class="num">{{ l.billTotal | money }}</td>
+                <td class="num">{{ l.amount | money }}</td>
+                <td class="num">{{ l.whtAmount | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    @if (p.certificates.length) {
+      <section class="panel">
+        <div class="sec-head"><h2>หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)</h2></div>
+        <table class="grid">
+          <thead><tr><th>เล่มที่/เลขที่</th><th>แบบ</th><th>ประเภทเงินได้</th><th class="num">เงินได้</th><th class="num">อัตรา</th><th class="num">ภาษีที่หัก</th><th></th></tr></thead>
+          <tbody>
+            @for (c of p.certificates; track c.id) {
+              <tr [class.muted]="c.status === 'void'">
+                <td class="no">{{ c.bookNo }}/{{ c.runNo }}</td>
+                <td>{{ c.form === 'pnd3' ? 'ภ.ง.ด.3' : 'ภ.ง.ด.53' }}</td>
+                <td class="small">{{ c.incomeType }}</td>
+                <td class="num">{{ c.amount | money }}</td>
+                <td class="num">{{ c.whtRate }}%</td>
+                <td class="num">{{ c.whtAmount | money }}</td>
+                <td>
+                  @if (c.status !== 'void') {
+                    <a mat-button [routerLink]="['/print/wht', c.id]" target="_blank"><mat-icon>print</mat-icon> พิมพ์</a>
+                  } @else {
+                    ยกเลิก
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  </div>
+}
