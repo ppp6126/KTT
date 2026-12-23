@@ -1,0 +1,51 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>ผู้ขายและผู้รับเหมาช่วง</h1>
+      <p>ทะเบียนผู้ขายวัสดุ ผู้รับเหมาช่วง เครดิต การประเมิน และยอดค้างจ่าย</p>
+    </div>
+    @if (canEdit) {
+      <button mat-flat-button class="btn-primary" (click)="open(null)"><mat-icon>add</mat-icon> เพิ่มผู้ขาย</button>
+    }
+  </div>
+  <div class="panel">
+    <div class="filters">
+      <mat-form-field class="search" subscriptSizing="dynamic">
+        <mat-label>ค้นหาชื่อ รหัส เลขผู้เสียภาษี เบอร์โทร</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [(ngModel)]="q" (ngModelChange)="search$.next()" />
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>ประเภท</mat-label>
+        <mat-select [(ngModel)]="kind" (selectionChange)="page = 0; load()">
+          <mat-option value="">ทั้งหมด</mat-option>
+          <mat-option value="supplier">ผู้ขายวัสดุ</mat-option>
+          <mat-option value="subcontractor">ผู้รับเหมาช่วง</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="table-scroll">
+      <table class="grid">
+        <thead><tr><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>หมวด</th><th>เลขผู้เสียภาษี</th><th>ติดต่อ</th><th class="num">เครดิต</th><th class="num">คะแนน</th><th class="num">ค้างจ่าย</th></tr></thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr class="clickable" (click)="openId(r.id)" tabindex="0" (keydown.enter)="openId(r.id)" [class.muted]="!r.active">
+              <td class="no">{{ r.code }}</td>
+              <td>{{ r.name }} @if (!r.active) { <span class="chip">ปิดใช้งาน</span> }</td>
+              <td class="small">{{ kinds[r.kind] }}{{ r.personType === 'person' ? ' (บุคคล)' : '' }}</td>
+              <td class="small">{{ r.category || '–' }}</td>
+              <td class="small">{{ r.taxId | taxId }}</td>
+              <td class="small">{{ r.contactName || '' }} {{ r.phone || '' }}</td>
+              <td class="num">{{ r.creditDays }} วัน</td>
+              <td class="num">{{ r.rating ?? '–' }}</td>
+              <td class="num">{{ r.openPayable ? (r.openPayable | money) : '–' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9" class="empty muted">ยังไม่มีผู้ขาย</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <mat-paginator [length]="total()" [pageIndex]="page" [pageSize]="size" [pageSizeOptions]="[20, 50, 100]" (page)="onPage($event)" />
+  </div>
+</div>

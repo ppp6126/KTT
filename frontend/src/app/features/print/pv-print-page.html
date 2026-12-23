@@ -1,0 +1,91 @@
+<app-print-toolbar [title]="v()?.docNo ?? 'PV'" (closed)="close()" />
+@if (v(); as v) {
+  @let c = store.header()?.company;
+  <div class="sheet">
+    @if (v.status === 'void') {
+      <div class="watermark">ยกเลิก</div>
+    }
+    <header class="top">
+      <div class="logo">
+        @if (store.logo()) {
+          <img [src]="store.logo()" alt="โลโก้บริษัท" />
+        }
+      </div>
+      <div class="company">
+        <div class="en">{{ c?.nameEn }}</div>
+        <div class="th">{{ c?.nameTh }}</div>
+        <div class="addr">{{ c?.address }}</div>
+      </div>
+      <div class="title-box">
+        <div class="tinted head">
+          <div class="doc-title">ใบสำคัญจ่าย</div>
+          <div class="doc-sub">Payment Voucher</div>
+        </div>
+        <div class="kv"><span>เลขที่ /No.</span><b>{{ v.docNo }}</b></div>
+        <div class="kv"><span>วันที่/Date</span><b>{{ date(v.payDate) }}</b></div>
+      </div>
+    </header>
+
+    <section class="party">
+      <div class="left">
+        <div class="kv2"><span>จ่ายให้ / Pay to:</span><span>{{ v.supplierName }}</span></div>
+        <div class="kv2"><span>เลขผู้เสียภาษี:</span><span>{{ v.supplierTaxId | taxId }}</span></div>
+        <div class="kv2"><span>บัญชีผู้รับ:</span><span>{{ v.supplierBank || '–' }}</span></div>
+      </div>
+      <div class="right">
+        <div class="kv3"><b>จ่ายโดย:</b><span>{{ method[v.method] }}</span></div>
+        <div class="kv3"><b>อ้างอิง:</b><span>{{ v.bankRef || '–' }}</span></div>
+      </div>
+    </section>
+
+    <table class="items">
+      <thead>
+        <tr class="tinted">
+          <th style="width: 7%">ลำดับ</th>
+          <th style="width: 16%">ใบตั้งหนี้</th>
+          <th>ใบกำกับ/ใบแจ้งหนี้ผู้ขาย</th>
+          <th style="width: 14%">ประเภท</th>
+          <th style="width: 15%">จำนวนเงิน</th>
+          <th style="width: 14%">หัก ณ ที่จ่าย</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (l of v.lines; track l.billId; let i = $index) {
+          <tr>
+            <td class="center">{{ i + 1 }}</td>
+            <td>{{ l.billNo }}</td>
+            <td>{{ l.supplierInvoiceNo || '–' }} ลงวันที่ {{ date(l.billDate) }}</td>
+            <td class="center">{{ cat[l.category] }}</td>
+            <td class="num">{{ l.amount | money }}</td>
+            <td class="num">{{ l.whtAmount | money }}</td>
+          </tr>
+        }
+        @for (f of fillers(); track f) {
+          <tr class="filler"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        }
+      </tbody>
+    </table>
+
+    <section class="bottom">
+      <div class="pay">
+        @if (v.notes) {
+          <div class="pay-title">หมายเหตุ</div>
+          <div>{{ v.notes }}</div>
+        }
+      </div>
+      <table class="sum">
+        <tr><td>ยอดจ่าย</td><td class="num">{{ v.grossAmount | money }}</td></tr>
+        <tr><td>หัก ภาษี ณ ที่จ่าย</td><td class="num">{{ v.whtAmount | money }}</td></tr>
+        <tr class="tinted net"><td>จ่ายสุทธิ</td><td class="num">{{ v.netPaid | money }}</td></tr>
+      </table>
+    </section>
+    <div class="words tinted">( {{ words(v.netPaid) }} )</div>
+
+    <section class="signs four">
+      <div class="sign-box"><div class="space"></div><div>( {{ v.createdByName }} )</div><div>ผู้จัดทำ</div></div>
+      <div class="sign-box"><div class="space"></div><div>( {{ v.approvedByName || '..............................' }} )</div><div>ผู้อนุมัติ</div></div>
+      <div class="sign-box"><div class="space"></div><div>( .............................. )</div><div>ผู้จ่ายเงิน</div></div>
+      <div class="sign-box"><div class="space"></div><div>( .............................. )</div><div>ผู้รับเงิน</div><div>วันที่ ......../......../........</div></div>
+    </section>
+  </div>
+}

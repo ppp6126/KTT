@@ -457,8 +457,6 @@ public class ReportService {
     }
 
     private void requireTax() {
-        if (!currentUser.can(Perm.TAX_REPORT)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูรายงานภาษี");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูรายงานภาษี", Perm.TAX_REPORT);
     }
 }

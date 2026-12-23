@@ -1,17 +1,17 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
-type Tone = '' | 'ok' | 'warn' | 'danger';
-
-export const SC_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const SC_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   active: { label: 'กำลังทำงาน', tone: 'warn' },
   completed: { label: 'ปิดงาน', tone: 'ok' },
   cancelled: { label: 'ยกเลิก', tone: 'danger' },
 };
 
-export const CLAIM_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const CLAIM_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'รอตรวจรับ', tone: 'warn' },
   approved: { label: 'ตรวจรับแล้ว', tone: 'ok' },
   billed: { label: 'ตั้งหนี้แล้ว', tone: 'ok' },
@@ -158,9 +158,7 @@ export class SubcontractApi {
   private readonly http = inject(HttpClient);
 
   list(projectId?: string, status?: string): Observable<ScRow[]> {
-    let params = new HttpParams();
-    if (projectId) params = params.set('projectId', projectId);
-    if (status) params = params.set('status', status);
+    const params = queryParams({ projectId, status });
     return this.http.get<ScRow[]>('/api/subcontracts', { params });
   }
 
@@ -210,8 +208,7 @@ export class SubcontractApi {
   }
 
   wagePreview(from: string, to: string, projectId?: string): Observable<WageLine[]> {
-    let params = new HttpParams().set('from', from).set('to', to);
-    if (projectId) params = params.set('projectId', projectId);
+    const params = queryParams({ from, to, projectId });
     return this.http.get<WageLine[]>('/api/labor/wage-preview', { params });
   }
 

@@ -17,44 +17,8 @@ import { BoqApi } from './boq.api';
 @Component({
   selector: 'app-template-editor-page',
   imports: [FormsModule, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, BoqTree],
-  template: `
-    <div class="page">
-      <a routerLink="/boq-templates" class="back"><mat-icon>arrow_back</mat-icon> แม่แบบทั้งหมด</a>
-      <div class="page-head">
-        <h1>{{ isNew() ? 'สร้างแม่แบบ' : name }}</h1>
-        @if (canWrite()) {
-          <button mat-flat-button class="btn-primary" (click)="save()" [disabled]="busy()">บันทึกแม่แบบ</button>
-        }
-      </div>
-      <section class="panel panel-pad">
-        <div class="form-grid">
-          <mat-form-field class="span-2">
-            <mat-label>ชื่อแม่แบบ</mat-label>
-            <input matInput [(ngModel)]="name" [disabled]="!canWrite()" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>ประเภทงาน</mat-label>
-            <mat-select [(ngModel)]="jobType" [disabled]="!canWrite()">
-              <mat-option [value]="null">ทุกประเภท</mat-option>
-              @for (j of jobTypes; track j[0]) {
-                <mat-option [value]="j[0]">{{ j[1] }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field class="span-all">
-            <mat-label>คำอธิบาย</mat-label>
-            <input matInput [(ngModel)]="description" [disabled]="!canWrite()" />
-          </mat-form-field>
-        </div>
-        <p class="muted small">ใส่ปริมาณมาตรฐาน (แก้ได้ใน BOQ) และผูกรายการกับฐานราคา ราคาจะดึงค่าปัจจุบันตอนสร้าง BOQ</p>
-        <app-boq-tree mode="template" [(rows)]="rows" [totals]="totals()" [editable]="canWrite()" [showCost]="false" />
-      </section>
-    </div>
-  `,
-  styles: `
-    .back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 12px; color: var(--ktt-steel); text-decoration: none; }
-    .small { font-size: 0.85rem; }
-  `,
+  templateUrl: './template-editor.page.html',
+  styleUrl: './template-editor.page.scss',
 })
 export class TemplateEditorPage implements OnInit {
   private readonly api = inject(BoqApi);

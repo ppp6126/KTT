@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { queryParams } from '../../core/api/query-params';
 
 export type PriceType = 'materials' | 'labor' | 'equipment';
 
@@ -81,10 +82,7 @@ export class PricingApi {
   }
 
   list<T>(type: PriceType, p: { q?: string; categoryId?: string; trade?: string; page: number; size: number }): Observable<PageResult<T>> {
-    let params = new HttpParams().set('page', p.page).set('size', p.size);
-    if (p.q) params = params.set('q', p.q);
-    if (p.categoryId) params = params.set('categoryId', p.categoryId);
-    if (p.trade) params = params.set('trade', p.trade);
+    const params = queryParams({ page: p.page, size: p.size, q: p.q, categoryId: p.categoryId, trade: p.trade });
     return this.http.get<PageResult<T>>(`/api/pricing/${type}`, { params });
   }
 

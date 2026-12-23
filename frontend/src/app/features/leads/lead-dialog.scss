@@ -1,0 +1,4 @@
+.content { display: flex; flex-direction: column; gap: 4px; width: min(560px, 82vw); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
+.err { color: var(--ktt-danger); margin: 0 0 8px; }

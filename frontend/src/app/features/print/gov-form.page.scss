@@ -1,0 +1,14 @@
+h1 { font-size: 14pt; text-align: center; margin: 0 0 8pt; }
+.form-no { text-align: right; font-weight: 600; }
+.meta { margin-bottom: 8pt; }
+.f4 { font-size: 9pt; }
+tr.group td { font-weight: 600; background: #f3f3f3; }
+tr.lvl1 td { background: #e9e9e9; }
+tr.total td { font-weight: 700; }
+.note { font-size: 9pt; margin-top: 4pt; }
+.words { text-align: right; margin: 6pt 0; }
+.factor { margin-top: 8pt; }
+.signs { display: grid; grid-template-columns: 1fr 1fr; gap: 24pt; margin-top: 36pt; text-align: center; }
+.sheet.landscape { page: wide; }
+@page wide { size: A4 landscape; margin: 10mm; }
+@page { size: A4 portrait; margin: 10mm; }

@@ -12,47 +12,7 @@ import { ProjectCostView } from './project-cost';
 @Component({
   selector: 'app-cost-page',
   imports: [MatButtonModule, MatIconModule, MoneyPipe],
-  template: `
-    <div class="page wide">
-      <div class="page-head">
-        <div>
-          <h1>ต้นทุนโครงการ</h1>
-          <p>ต้นทุนจริงรวมวัสดุที่เบิกใช้ ของส่งตรงหน้างาน งวดผู้รับเหมาช่วง ค่าแรง และค่าใช้จ่ายอื่นที่ลงโครงการ</p>
-        </div>
-      </div>
-      <div class="kpis">
-        <div class="kpi"><span class="label">มูลค่าสัญญารวม</span><strong>{{ sum().revenue | money }}</strong></div>
-        <div class="kpi"><span class="label">งบต้นทุนรวม</span><strong>{{ sum().budget | money }}</strong></div>
-        <div class="kpi"><span class="label">ต้นทุนจริงรวม</span><strong>{{ sum().actual | money }}</strong></div>
-        <div class="kpi"><span class="label">ภาระผูกพันรวม</span><strong>{{ sum().committed | money }}</strong></div>
-      </div>
-      <div class="panel table-scroll">
-        <table class="grid">
-          <thead>
-            <tr><th>โครงการ</th><th>สถานะ</th><th class="num">มูลค่าสัญญา</th><th class="num">งบต้นทุน</th><th class="num">ต้นทุนจริง</th><th class="num">ผูกพัน</th><th class="num">ใช้งบ</th><th class="num">ผลงาน</th><th class="num">กำไรคาดการณ์</th></tr>
-          </thead>
-          <tbody>
-            @for (r of rows(); track r.projectId) {
-              <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
-                <td><span class="no">{{ r.code }}</span> {{ r.name }}</td>
-                <td class="small">{{ status[r.status]?.label ?? r.status }}</td>
-                <td class="num">{{ r.revenue | money }}</td>
-                <td class="num">{{ r.budget | money }}</td>
-                <td class="num">{{ r.actualCost | money }}</td>
-                <td class="num">{{ r.committed | money }}</td>
-                <td class="num" [class.bad]="r.budgetUsedPct !== null && r.budgetUsedPct > r.progressPct + 10">{{ r.budgetUsedPct === null ? '–' : r.budgetUsedPct + '%' }}</td>
-                <td class="num">{{ r.progressPct }}%</td>
-                <td class="num" [class.bad]="r.marginPct !== null && r.marginPct < 0">{{ r.marginPct === null ? '–' : r.marginPct + '%' }}</td>
-              </tr>
-            } @empty {
-              <tr><td colspan="9" class="empty muted">ยังไม่มีโครงการ</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <p class="muted small">ใช้งบเป็นสีแดงเมื่อสัดส่วนต้นทุนจริงต่องบ สูงกว่าผลงานเกิน 10 จุด</p>
-    </div>
-  `,
+  templateUrl: './cost.page.html',
   styleUrl: '../../shared/doc.scss',
 })
 export class CostPage implements OnInit {
@@ -80,18 +40,7 @@ export class CostPage implements OnInit {
 @Component({
   selector: 'app-cost-detail-page',
   imports: [RouterLink, MatIconModule, ProjectCostView],
-  template: `
-    <div class="page wide">
-      <a routerLink="/reports/cost" class="back"><mat-icon>arrow_back</mat-icon> ต้นทุนโครงการ</a>
-      <div class="page-head">
-        <div>
-          <h1>ต้นทุน {{ name() }}</h1>
-          <p><a [routerLink]="['/projects', id()]">เปิดหน้าโครงการ</a></p>
-        </div>
-      </div>
-      <app-project-cost [projectId]="id()" />
-    </div>
-  `,
+  templateUrl: './cost-detail-page.html',
   styleUrl: '../../shared/doc.scss',
 })
 export class CostDetailPage implements OnInit {

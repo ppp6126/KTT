@@ -1,0 +1,27 @@
+<div class="head">
+  <span class="muted small">ตรวจคุณภาพตามรายการมาตรฐาน มีข้อไม่ผ่านจะแจ้ง PM ทันที</span>
+  <span class="grow"></span>
+  @if (canEdit()) {
+    <button mat-flat-button (click)="open(null)"><mat-icon>add</mat-icon> ตรวจ QC</button>
+  }
+</div>
+<div class="scroll">
+  <table class="t">
+    <thead><tr><th>วันที่</th><th>หัวข้อ</th><th>งาน</th><th>ผล</th><th class="num">ผ่าน / ไม่ผ่าน</th><th>ผู้ตรวจ</th><th class="num">รูป</th></tr></thead>
+    <tbody>
+      @for (r of rows(); track r.id) {
+        <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
+          <td class="small">{{ r.inspectedOn | thDate }}</td>
+          <td>{{ r.title }}</td>
+          <td class="small">{{ r.taskName || '–' }}</td>
+          <td><span class="chip" [class]="res[r.result].tone">{{ res[r.result].label }}</span></td>
+          <td class="num">{{ r.passCount }} / {{ r.failCount }}</td>
+          <td class="small">{{ r.inspectorName || '–' }}</td>
+          <td class="num">{{ r.photos || '' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="empty muted">ยังไม่มีการตรวจ QC</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

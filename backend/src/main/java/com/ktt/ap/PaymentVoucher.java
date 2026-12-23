@@ -29,4 +29,7 @@ public class PaymentVoucher extends BaseEntity {
     public UUID approvedBy;
     public Instant approvedAt;
     public String notes;
+    /** บัญชีผู้รับเงิน ณ เวลาอนุมัติ (M7) ใบที่พิมพ์ใช้ค่านี้ ถ้าว่างใช้บัญชีปัจจุบันของผู้ขาย */
+    public String payeeBankName;
+    public String payeeBankAccount;
 }

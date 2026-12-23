@@ -13,10 +13,12 @@ import com.ktt.ap.ApDtos.PvLineInput;
 import com.ktt.ap.ApDtos.PvRequest;
 import com.ktt.ap.ApDtos.PvRow;
 import com.ktt.audit.AuditService;
+import com.ktt.audit.SelfApproval;
 import com.ktt.common.ApiException;
 import com.ktt.common.Money;
 import com.ktt.common.PageResult;
 import com.ktt.common.SqlValues;
+import com.ktt.common.Texts;
 import com.ktt.common.UserNames;
 import com.ktt.docnum.DocNumberService;
 import com.ktt.notification.NotificationService;
@@ -215,14 +217,13 @@ public class ApService {
 
     @Transactional
     public BillDto approveBill(UUID id) {
-        if (!currentUser.can(Perm.AP_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์อนุมัติบิล");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์อนุมัติบิล", Perm.AP_APPROVE);
         ApBill b = requireBill(id);
         if (!"draft".equals(b.status)) {
             throw ApiException.conflict("invalid_status", "อนุมัติได้เฉพาะบิลฉบับร่าง");
         }
-        if (currentUser.id().equals(b.createdBy) && !isOwner()) {
+        boolean self = currentUser.id().equals(b.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติบิลที่ตัวเองบันทึกไม่ได้");
         }
         if (b.totalAmount.signum() <= 0) {
@@ -232,15 +233,14 @@ public class ApService {
             throw ApiException.badRequest("invoice_no_required", "ใบกำกับภาษีต้องระบุเลขที่ใบกำกับของผู้ขาย");
         }
         b.status = "approved";
-        audit.log("ap_bill", b.id, AuditService.ACTION_APPROVE, Map.of("status", "draft"), Map.of("status", "approved"));
+        audit.log("ap_bill", b.id, AuditService.ACTION_APPROVE, Map.of("status", "draft"),
+                SelfApproval.mark(Map.of("status", "approved"), self));
         return toDto(b);
     }
 
     @Transactional
     public BillDto voidBill(UUID id, String reason) {
-        if (!currentUser.can(Perm.AP_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ยกเลิกบิล");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ยกเลิกบิล", Perm.AP_APPROVE);
         ApBill b = lockBill(id);
         if (b.paidAmount.signum() > 0 || "void".equals(b.status)) {
             throw ApiException.conflict("has_payment", "บิลที่จ่ายแล้วยกเลิกไม่ได้ ให้ยกเลิกใบสำคัญจ่ายก่อน");
@@ -253,7 +253,7 @@ public class ApService {
             throw ApiException.conflict("in_voucher", "บิลนี้อยู่ในใบสำคัญจ่ายที่ยังไม่จ่าย");
         }
         b.status = "void";
-        b.notes = (b.notes == null ? "" : b.notes + "\n") + "ยกเลิก: " + (reason == null ? "" : reason.trim());
+        b.notes = Texts.appendLine(b.notes, "ยกเลิก: " + (reason == null ? "" : reason.trim()));
         unlinkSubcontract(b);
         audit.log("ap_bill", b.id, AuditService.ACTION_DELETE, null, Map.of("status", "void"));
         return toDto(b);
@@ -322,20 +322,27 @@ public class ApService {
 
     @Transactional
     public PvDto approvePv(UUID id) {
-        if (!currentUser.can(Perm.AP_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์อนุมัติการจ่ายเงิน");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์อนุมัติการจ่ายเงิน", Perm.AP_APPROVE);
         PaymentVoucher v = requirePv(id);
         if (!"draft".equals(v.status)) {
             throw ApiException.conflict("invalid_status", "อนุมัติได้เฉพาะฉบับร่าง");
         }
-        if (currentUser.id().equals(v.createdBy) && !isOwner()) {
+        boolean self = currentUser.id().equals(v.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติใบสำคัญจ่ายของตัวเองไม่ได้");
         }
         v.status = "approved";
         v.approvedBy = currentUser.id();
         v.approvedAt = Instant.now();
-        audit.log("payment_voucher", v.id, AuditService.ACTION_APPROVE, null, Map.of("status", "approved"));
+        // snapshot บัญชีผู้รับเงิน ณ เวลาอนุมัติ: แก้ทะเบียนผู้ขายภายหลังไม่เปลี่ยนบัญชีบนใบที่อนุมัติแล้ว (M7)
+        Supplier payee = Supplier.findById(v.supplierId);
+        v.payeeBankName = payee == null ? null : payee.bankName;
+        v.payeeBankAccount = payee == null ? null : payee.bankAccount;
+        Map<String, Object> after = new java.util.LinkedHashMap<>();
+        after.put("status", "approved");
+        after.put("payeeBankName", v.payeeBankName);
+        after.put("payeeBankAccount", v.payeeBankAccount);
+        audit.log("payment_voucher", v.id, AuditService.ACTION_APPROVE, null, SelfApproval.mark(after, self));
         return toDto(v);
     }
 
@@ -399,9 +406,7 @@ public class ApService {
 
     @Transactional
     public PvDto voidPv(UUID id, String reason) {
-        if (!currentUser.can(Perm.AP_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ยกเลิกใบสำคัญจ่าย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ยกเลิกใบสำคัญจ่าย", Perm.AP_APPROVE);
         PaymentVoucher v = lockPv(id);
         if ("void".equals(v.status)) {
             throw ApiException.conflict("already_void", "ยกเลิกแล้ว");
@@ -417,7 +422,7 @@ public class ApService {
             WhtCertificate.update("status = 'void' where pvId = ?1", v.id);
         }
         v.status = "void";
-        v.notes = (v.notes == null ? "" : v.notes + "\n") + "ยกเลิก: " + (reason == null ? "" : reason.trim());
+        v.notes = Texts.appendLine(v.notes, "ยกเลิก: " + (reason == null ? "" : reason.trim()));
         audit.log("payment_voucher", v.id, AuditService.ACTION_DELETE, null, Map.of("status", "void"));
         return toDto(v);
     }
@@ -656,20 +661,11 @@ public class ApService {
     }
 
     private void requireRead() {
-        if (!currentUser.can(Perm.AP_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูเจ้าหนี้");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูเจ้าหนี้", Perm.AP_READ);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.AP_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์บันทึกเจ้าหนี้");
-        }
-    }
-
-    private boolean isOwner() {
-        com.ktt.auth.User u = com.ktt.auth.User.findById(currentUser.id());
-        return u != null && "owner".equals(u.role.code);
+        currentUser.requireAny("คุณไม่มีสิทธิ์บันทึกเจ้าหนี้", Perm.AP_WRITE);
     }
 
     // ================================================================= dto
@@ -708,8 +704,11 @@ public class ApService {
                 SqlValues.date(r[3]), (String) r[4], SqlValues.decimal0(r[5]), SqlValues.decimal0(r[6]), SqlValues.decimal0(r[7]))).toList();
         List<CertDto> certs = WhtCertificate.<WhtCertificate>list("pvId = ?1 order by runNo", v.id).stream().map(this::toDto).toList();
         Map<UUID, String> names = UserNames.of(java.util.Arrays.asList(v.createdBy, v.approvedBy));
+        boolean snapshot = v.payeeBankName != null || v.payeeBankAccount != null;
+        String bankName = snapshot ? v.payeeBankName : s == null ? null : s.bankName;
+        String bankAccount = snapshot ? v.payeeBankAccount : s == null ? null : s.bankAccount;
         return new PvDto(v.id, v.docNo, v.supplierId, v.supplierName, s == null ? null : s.taxId,
-                s == null ? null : ((s.bankName == null ? "" : s.bankName + " ") + (s.bankAccount == null ? "" : s.bankAccount)).trim(),
+                !snapshot && s == null ? null : ((bankName == null ? "" : bankName + " ") + (bankAccount == null ? "" : bankAccount)).trim(),
                 v.payDate, v.method, v.bankRef, v.grossAmount, v.whtAmount, v.netPaid, v.status, v.notes,
                 names.get(v.createdBy), names.get(v.approvedBy), v.approvedAt, lines, certs,
                 "draft".equals(v.status) && currentUser.can(Perm.AP_APPROVE),

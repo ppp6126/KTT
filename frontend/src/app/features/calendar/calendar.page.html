@@ -1,0 +1,93 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>ปฏิทิน</h1>
+      <p>นัดหมาย แผนโครงการ ติดตามลูกค้า งวดเงิน เจ้าหนี้ ของเข้า ใบอนุญาตหมดอายุ และนัดซ่อม ในที่เดียว (แสดงเฉพาะที่คุณมีสิทธิ์ดู)</p>
+    </div>
+    <button mat-flat-button class="btn-primary" (click)="newEvent(selected())"><mat-icon>add</mat-icon> นัดหมาย</button>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <button mat-icon-button (click)="shift(-1)" aria-label="เดือนก่อน"><mat-icon>chevron_left</mat-icon></button>
+      <h2>{{ title() }}</h2>
+      <button mat-icon-button (click)="shift(1)" aria-label="เดือนถัดไป"><mat-icon>chevron_right</mat-icon></button>
+      <button mat-stroked-button (click)="goToday()">วันนี้</button>
+      <span class="grow"></span>
+      <mat-button-toggle-group [ngModel]="view()" (ngModelChange)="view.set($event)" hideSingleSelectionIndicator aria-label="มุมมอง">
+        <mat-button-toggle value="month">เดือน</mat-button-toggle>
+        <mat-button-toggle value="agenda">รายการ</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <div class="legend" role="group" aria-label="แหล่งข้อมูล">
+      @for (s of sources; track s.key) {
+        <button class="src" [class.off]="hidden().has(s.key)" (click)="toggle(s.key)" [attr.aria-pressed]="!hidden().has(s.key)">
+          <i [style.background]="s.color"></i>{{ s.label }} <span class="muted">{{ countBy()[s.key] ?? 0 }}</span>
+        </button>
+      }
+    </div>
+
+    @if (view() === 'month') {
+      <div class="month" role="grid" [attr.aria-label]="title()">
+        @for (d of dow; track d) {
+          <div class="dow" role="columnheader">{{ d }}</div>
+        }
+        @for (d of days(); track d.iso) {
+          <div class="cell" role="gridcell" [class.out]="!d.inMonth" [class.today]="d.today" [class.weekend]="d.weekend" [class.sel]="d.iso === selected()" (click)="selected.set(d.iso)" tabindex="0" (keydown.enter)="selected.set(d.iso)">
+            <div class="num">{{ d.num }}</div>
+            @for (it of d.items.slice(0, 3); track it.id) {
+              <button class="item" (click)="$event.stopPropagation(); openItem(it)" [title]="it.title + (it.subtitle ? ' · ' + it.subtitle : '')">
+                <i [style.background]="color(it.source)"></i>
+                @if (!it.allDay && it.startsAt) {
+                  <span class="t">{{ time(it.startsAt) }}</span>
+                }
+                <span class="txt">{{ it.title }}</span>
+              </button>
+            }
+            @if (d.items.length > 3) {
+              <button class="more" (click)="$event.stopPropagation(); selected.set(d.iso)">+{{ d.items.length - 3 }} รายการ</button>
+            }
+          </div>
+        }
+      </div>
+      <section class="day-panel">
+        <div class="day-head">
+          <h3>{{ long(selected()) }}</h3>
+          <button mat-button (click)="newEvent(selected())"><mat-icon>add</mat-icon> นัดหมายวันนี้</button>
+        </div>
+        @for (it of dayItems(); track it.id) {
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: it }" />
+        } @empty {
+          <p class="muted">ไม่มีรายการ</p>
+        }
+      </section>
+    } @else {
+      <div class="agenda">
+        @for (g of agenda(); track g.iso) {
+          <div class="ag-day" [class.today]="g.iso === today">
+            <h3>{{ long(g.iso) }}</h3>
+            @for (it of g.items; track it.id) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: it }" />
+            }
+          </div>
+        } @empty {
+          <p class="muted pad">ไม่มีรายการในเดือนนี้</p>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<ng-template #row let-it>
+  <button class="ag-item" (click)="openItem(it)">
+    <i [style.background]="color(it.source)"></i>
+    <span class="when">{{ it.allDay || !it.startsAt ? 'ทั้งวัน' : time(it.startsAt) }}</span>
+    <span class="what">
+      <b>{{ it.title }}</b>
+      <span class="muted small">{{ srcLabel(it.source) }}{{ it.subtitle ? ' · ' + it.subtitle : '' }}{{ it.projectCode && it.source === 'event' ? ' · ' + it.projectCode : '' }}</span>
+    </span>
+    @if (it.amount !== null) {
+      <span class="amt">{{ it.amount | money }}</span>
+    }
+  </button>
+</ng-template>

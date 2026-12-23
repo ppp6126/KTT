@@ -41,31 +41,8 @@ export class Lookups {
 @Component({
   selector: 'app-customer-picker',
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatAutocompleteModule],
-  template: `
-    <mat-form-field class="w-full">
-      <mat-label>{{ label() }}</mat-label>
-      <input
-        matInput
-        [(ngModel)]="text"
-        (ngModelChange)="search$.next($event)"
-        [matAutocomplete]="auto"
-        [disabled]="disabled()"
-        [required]="required()"
-      />
-      <mat-autocomplete #auto="matAutocomplete" [displayWith]="display" (optionSelected)="pick($event.option.value)">
-        @for (c of options(); track c.id) {
-          <mat-option [value]="c">
-            {{ c.name }}
-            @if (c.phone) {
-              <span class="muted"> {{ c.phone }}</span>
-            }
-          </mat-option>
-        }
-      </mat-autocomplete>
-      <mat-hint>พิมพ์ชื่อ เบอร์โทร หรือเลขผู้เสียภาษี</mat-hint>
-    </mat-form-field>
-  `,
-  styles: `.w-full { width: 100%; }`,
+  templateUrl: './lookups.html',
+  styleUrl: './lookups.scss',
 })
 export class CustomerPicker implements OnInit {
   private readonly lookups = inject(Lookups);

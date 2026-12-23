@@ -1,0 +1,29 @@
+<h2 mat-dialog-title>{{ w ? 'แก้ไขแรงงาน' : 'เพิ่มแรงงาน' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid">
+    <mat-form-field class="span"><mat-label>ชื่อ-นามสกุล</mat-label><input matInput [(ngModel)]="m.name" required /></mat-form-field>
+    <mat-form-field><mat-label>ชื่อเล่น</mat-label><input matInput [(ngModel)]="m.nickname" /></mat-form-field>
+    <mat-form-field><mat-label>ตำแหน่ง/ช่าง</mat-label><input matInput [(ngModel)]="m.trade" placeholder="ช่างปูน กรรมกร ช่างไฟ" /></mat-form-field>
+    <mat-form-field><mat-label>ค่าแรงต่อวัน</mat-label><input matInput type="number" min="0" [(ngModel)]="m.dailyWage" /></mat-form-field>
+    <mat-form-field><mat-label>ค่า OT ต่อชั่วโมง</mat-label><input matInput type="number" min="0" [(ngModel)]="m.otRate" /></mat-form-field>
+    <mat-form-field><mat-label>โทรศัพท์</mat-label><input matInput [(ngModel)]="m.phone" /></mat-form-field>
+    <mat-form-field><mat-label>เลขบัตรประชาชน</mat-label><input matInput [(ngModel)]="m.idCard" maxlength="13" /></mat-form-field>
+    <mat-form-field class="span">
+      <mat-label>สังกัดผู้รับเหมาช่วง (ถ้ามี)</mat-label>
+      <mat-select [(ngModel)]="m.supplierId">
+        <mat-option [value]="null">– แรงงานบริษัท –</mat-option>
+        @for (s of subs(); track s.id) {
+          <mat-option [value]="s.id">{{ s.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-checkbox [(ngModel)]="m.active">ยังทำงานอยู่</mat-checkbox>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="!m.name">บันทึก</button>
+</mat-dialog-actions>

@@ -7,137 +7,18 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { errorMessage } from '../../core/api/api-error';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { CustomerPicker, Lookups } from '../../shared/lookups';
+import { closeOnSave } from '../../shared/dialog-save';
 import { PROJECT_STATUS, Project, ProjectSave, ProjectsApi } from './projects.api';
 
 /** สร้าง/แก้ไขโครงการ: ข้อมูลหลัก วันตามแผน ทีมงาน */
 @Component({
   selector: 'app-project-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, CustomerPicker],
-  template: `
-    <h2 mat-dialog-title>{{ data ? 'แก้ไขโครงการ ' + data.code : 'สร้างโครงการ' }}</h2>
-    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <mat-dialog-content class="content">
-        @if (error()) {
-          <p class="err" role="alert">{{ error() }}</p>
-        }
-        <mat-form-field class="full">
-          <mat-label>ชื่อโครงการ</mat-label>
-          <input matInput formControlName="name" placeholder="เช่น บ้านพักอาศัย 2 ชั้น คุณสมชาย" required />
-        </mat-form-field>
-        <app-customer-picker
-          class="full"
-          label="ลูกค้า (ผู้ว่าจ้าง) *"
-          [required]="true"
-          [initialName]="data?.customerName ?? null"
-          [customerId]="form.controls.customerId.value || null"
-          (customerIdChange)="form.controls.customerId.setValue($event ?? '')"
-        />
-        <mat-form-field class="full">
-          <mat-label>ที่ตั้งไซต์งาน</mat-label>
-          <textarea matInput rows="2" formControlName="siteAddress"></textarea>
-        </mat-form-field>
-        <div class="grid">
-          <mat-form-field>
-            <mat-label>สถานะ</mat-label>
-            <mat-select formControlName="status">
-              @for (s of statuses; track s[0]) {
-                <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          @if (canCost) {
-            <mat-form-field>
-              <mat-label>งบต้นทุน (บาท)</mat-label>
-              <input matInput type="number" min="0" formControlName="budgetCost" />
-            </mat-form-field>
-          }
-          <mat-form-field>
-            <mat-label>เริ่มตามแผน</mat-label>
-            <input matInput type="date" formControlName="plannedStart" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>เสร็จตามแผน</mat-label>
-            <input matInput type="date" formControlName="plannedEnd" />
-          </mat-form-field>
-          @if (data) {
-            <mat-form-field>
-              <mat-label>เริ่มจริง</mat-label>
-              <input matInput type="date" formControlName="actualStart" />
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>เสร็จจริง</mat-label>
-              <input matInput type="date" formControlName="actualEnd" />
-            </mat-form-field>
-          }
-          <mat-form-field>
-            <mat-label>ผู้จัดการโครงการ</mat-label>
-            <mat-select formControlName="managerId">
-              <mat-option [value]="null">–</mat-option>
-              @for (u of users(); track u.id) {
-                <mat-option [value]="u.id">{{ u.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>โฟร์แมน</mat-label>
-            <mat-select formControlName="foremanId">
-              <mat-option [value]="null">–</mat-option>
-              @for (u of users(); track u.id) {
-                <mat-option [value]="u.id">{{ u.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <h3 class="sub">ทีมงานอื่น</h3>
-        <p class="muted hint">ผู้ที่อยู่ในทีมเห็นโครงการนี้ได้แม้ไม่มีสิทธิ์ดูทุกโครงการ</p>
-        <div formArrayName="members">
-          @for (m of members.controls; track m; let i = $index) {
-            <div class="member" [formGroupName]="i">
-              <mat-form-field subscriptSizing="dynamic">
-                <mat-label>ผู้ใช้</mat-label>
-                <mat-select formControlName="userId">
-                  @for (u of users(); track u.id) {
-                    <mat-option [value]="u.id">{{ u.name }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-              <mat-form-field subscriptSizing="dynamic">
-                <mat-label>หน้าที่</mat-label>
-                <input matInput formControlName="roleLabel" placeholder="เช่น วิศวกรสนาม" />
-              </mat-form-field>
-              <button mat-icon-button type="button" (click)="members.removeAt(i)" aria-label="ลบออกจากทีม"><mat-icon>close</mat-icon></button>
-            </div>
-          }
-        </div>
-        <button mat-button type="button" (click)="addMember()"><mat-icon>person_add</mat-icon> เพิ่มคนในทีม</button>
-
-        <mat-form-field class="full notes">
-          <mat-label>หมายเหตุ</mat-label>
-          <textarea matInput rows="2" formControlName="notes"></textarea>
-        </mat-form-field>
-      </mat-dialog-content>
-      <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close>ยกเลิก</button>
-        <button mat-flat-button type="submit" [disabled]="busy()">บันทึก</button>
-      </mat-dialog-actions>
-    </form>
-  `,
-  styles: `
-    .content { width: min(640px, 86vw); }
-    .full { display: block; width: 100%; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
-    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
-    .sub { margin: 8px 0 0; }
-    .hint { margin: 2px 0 8px; font-size: 0.85rem; }
-    .member { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
-    .notes { margin-top: 12px; }
-    .err { color: var(--ktt-danger); margin: 0 0 12px; }
-  `,
+  templateUrl: './project-dialog.html',
+  styleUrl: './project-dialog.scss',
 })
 export class ProjectDialog {
   private readonly api = inject(ProjectsApi);
@@ -204,12 +85,6 @@ export class ProjectDialog {
     };
     this.busy.set(true);
     this.error.set(null);
-    (this.data ? this.api.update(this.data.id, body) : this.api.create(body)).subscribe({
-      next: (p) => this.ref.close(p),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    (this.data ? this.api.update(this.data.id, body) : this.api.create(body)).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }

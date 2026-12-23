@@ -1,0 +1,76 @@
+<h2 mat-dialog-title>{{ data.item ? 'ผลตรวจ QC' : 'ตรวจ QC' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  @if (!data.item && data.canEdit) {
+    <mat-form-field class="full">
+      <mat-label>ใช้แม่แบบรายการตรวจ</mat-label>
+      <mat-select (selectionChange)="useTemplate($event.value)">
+        @for (t of data.templates; track t.id) {
+          <mat-option [value]="t">{{ t.category ? t.category + ': ' : '' }}{{ t.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>หัวข้อการตรวจ</mat-label>
+      <input matInput [(ngModel)]="m.title" required [disabled]="!data.canEdit" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันที่ตรวจ</mat-label>
+      <input matInput type="date" [(ngModel)]="m.inspectedOn" [disabled]="!data.canEdit" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>งานในแผน</mat-label>
+      <mat-select [(ngModel)]="m.taskId" [disabled]="!data.canEdit">
+        <mat-option [value]="null">–</mat-option>
+        @for (t of data.tasks; track t.id) {
+          <mat-option [value]="t.id">{{ t.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <ol class="checks">
+    @for (it of m.items; track $index) {
+      <li>
+        <div class="row">
+          <input class="text" [(ngModel)]="it.text" [disabled]="!data.canEdit" aria-label="รายการตรวจ" />
+          <mat-button-toggle-group [(ngModel)]="it.result" [disabled]="!data.canEdit" aria-label="ผลตรวจ" hideSingleSelectionIndicator>
+            <mat-button-toggle value="pass">ผ่าน</mat-button-toggle>
+            <mat-button-toggle value="fail">ไม่ผ่าน</mat-button-toggle>
+            <mat-button-toggle value="na">N/A</mat-button-toggle>
+          </mat-button-toggle-group>
+          @if (data.canEdit) {
+            <button mat-icon-button (click)="m.items.splice($index, 1)" aria-label="ลบรายการ"><mat-icon>close</mat-icon></button>
+          }
+        </div>
+        @if (it.result === 'fail' || it.note) {
+          <input class="note" [(ngModel)]="it.note" placeholder="หมายเหตุ / สิ่งที่ต้องแก้" [disabled]="!data.canEdit" aria-label="หมายเหตุ" />
+        }
+      </li>
+    }
+  </ol>
+  @if (data.canEdit) {
+    <button mat-button (click)="m.items.push({ text: '', result: null, note: null })"><mat-icon>add</mat-icon> เพิ่มรายการตรวจ</button>
+  }
+  <mat-form-field class="full">
+    <mat-label>สรุป / หมายเหตุ</mat-label>
+    <textarea matInput rows="2" [(ngModel)]="m.notes" [disabled]="!data.canEdit"></textarea>
+  </mat-form-field>
+  @if (data.item) {
+    <h3>รูปประกอบ</h3>
+    <app-attachment-panel ownerType="qc_inspection" [ownerId]="data.item.id" [canWrite]="data.canEdit" defaultCategory="site_photo" />
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (data.item && data.canEdit) {
+    <button mat-button (click)="remove()">ลบ</button>
+  }
+  <span style="flex:1"></span>
+  <button mat-button mat-dialog-close>ปิด</button>
+  @if (data.canEdit) {
+    <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title.trim()">บันทึก</button>
+  }
+</mat-dialog-actions>

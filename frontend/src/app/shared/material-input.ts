@@ -9,38 +9,8 @@ import { MaterialOption, PurchaseApi } from '../features/purchase/purchase.api';
 @Component({
   selector: 'app-material-input',
   imports: [FormsModule, MatAutocompleteModule],
-  template: `
-    <div class="wrap">
-      <input
-        [(ngModel)]="text"
-        (ngModelChange)="onType($event)"
-        [matAutocomplete]="auto"
-        [disabled]="disabled()"
-        [attr.aria-label]="label()"
-        [placeholder]="placeholder()"
-      />
-      @if (code()) {
-        <span class="code" title="ผูกกับวัสดุในฐานราคา">{{ code() }}</span>
-      }
-    </div>
-    <mat-autocomplete #auto="matAutocomplete" (optionSelected)="pick($event.option.value)" [displayWith]="display">
-      @for (m of options(); track m.id) {
-        <mat-option [value]="m">
-          <span class="opt-code">{{ m.code }}</span> {{ m.name }} <span class="opt-unit">/{{ m.unit }}</span>
-        </mat-option>
-      }
-    </mat-autocomplete>
-  `,
-  styles: `
-    :host { display: block; }
-    .wrap { position: relative; }
-    input { width: 100%; height: 32px; padding: 0 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; font: inherit; color: inherit; box-sizing: border-box; }
-    input:hover:not(:disabled) { border-color: var(--ktt-line); }
-    input:focus { outline: none; border-color: var(--ktt-ink-2); background: #fff; }
-    .code { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; color: var(--ktt-steel); background: #eef1f3; padding: 0 5px; border-radius: 3px; pointer-events: none; }
-    .opt-code { color: var(--ktt-steel); font-size: 0.85em; margin-right: 6px; }
-    .opt-unit { color: var(--ktt-steel); }
-  `,
+  templateUrl: './material-input.html',
+  styleUrl: './material-input.scss',
 })
 export class MaterialInput {
   private readonly api = inject(PurchaseApi);

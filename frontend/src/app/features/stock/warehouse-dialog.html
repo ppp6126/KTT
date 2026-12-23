@@ -1,0 +1,22 @@
+<h2 mat-dialog-title>{{ w ? 'แก้ไขคลัง' : 'เพิ่มคลัง' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err">{{ error() }}</p>
+  }
+  <mat-form-field class="full"><mat-label>รหัส</mat-label><input matInput [(ngModel)]="m.code" maxlength="30" /></mat-form-field>
+  <mat-form-field class="full"><mat-label>ชื่อ</mat-label><input matInput [(ngModel)]="m.name" /></mat-form-field>
+  <mat-form-field class="full">
+    <mat-label>คลังหน้างานของโครงการ</mat-label>
+    <mat-select [(ngModel)]="m.projectId">
+      <mat-option [value]="null">– คลังกลาง –</mat-option>
+      @for (p of projects(); track p.id) {
+        <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-checkbox [(ngModel)]="m.active">ใช้งานอยู่</mat-checkbox>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="!m.code || !m.name">บันทึก</button>
+</mat-dialog-actions>

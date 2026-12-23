@@ -1,0 +1,35 @@
+<h2 mat-dialog-title>สรุปค่าแรงเพื่อจ่าย</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid">
+    <mat-form-field><mat-label>ตั้งแต่</mat-label><input matInput type="date" [(ngModel)]="from" (change)="preview()" /></mat-form-field>
+    <mat-form-field><mat-label>ถึง</mat-label><input matInput type="date" [(ngModel)]="to" (change)="preview()" /></mat-form-field>
+    <mat-form-field>
+      <mat-label>โครงการ</mat-label>
+      <mat-select [(ngModel)]="projectId" (selectionChange)="preview()">
+        <mat-option [value]="null">ทุกโครงการ</mat-option>
+        @for (p of projects(); track p.id) {
+          <mat-option [value]="p.id">{{ p.code }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <table class="t">
+    <thead><tr><th>แรงงาน</th><th class="num">วัน</th><th class="num">OT ชม.</th><th class="num">ค่าแรง</th></tr></thead>
+    <tbody>
+      @for (l of lines(); track l.workerId) {
+        <tr><td>{{ l.workerName }} <span class="muted">{{ l.trade }}</span></td><td class="num">{{ l.days | qty }}</td><td class="num">{{ l.otHours | qty }}</td><td class="num">{{ l.amount | money }}</td></tr>
+      } @empty {
+        <tr><td colspan="4" class="muted">ไม่มีวันทำงานที่ยังไม่จ่ายในช่วงนี้</td></tr>
+      }
+    </tbody>
+    <tfoot><tr><td colspan="3">รวม</td><td class="num">{{ total() | money }}</td></tr></tfoot>
+  </table>
+  <mat-form-field class="full"><mat-label>หมายเหตุ</mat-label><input matInput [(ngModel)]="notes" /></mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !lines().length">สร้างใบสรุปค่าแรง</button>
+</mat-dialog-actions>

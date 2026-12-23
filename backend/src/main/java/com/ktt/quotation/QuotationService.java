@@ -2,12 +2,13 @@ package com.ktt.quotation;
 
 import com.ktt.approval.Approval;
 import com.ktt.audit.AuditService;
-import com.ktt.boq.Boq;
+import com.ktt.audit.SelfApproval;
 import com.ktt.boq.BoqDtos;
 import com.ktt.boq.BoqService;
 import com.ktt.common.ApiException;
 import com.ktt.common.Money;
 import com.ktt.common.PageResult;
+import com.ktt.common.UserNames;
 import com.ktt.customer.Customer;
 import com.ktt.docnum.DocNumberService;
 import com.ktt.lead.Lead;
@@ -44,6 +45,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+import static com.ktt.common.UserNames.blankToNull;
 
 /**
  * FR-07 ถึง FR-10: ใบเสนอราคา เลขอัตโนมัติ, Revision, สถานะ, วันหมดอายุ, ส่วนลด 0–15% พร้อมขออนุมัติเมื่อเกินเกณฑ์
@@ -118,7 +121,7 @@ public class QuotationService {
         PanacheQuery<Quotation> query = Quotation.find(w.toString(), Sort.descending("issueDate").and("docNo", Sort.Direction.Descending).and("revision", Sort.Direction.Descending), p);
         long total = query.count();
         List<Quotation> list = query.page(Page.of(page, size)).list();
-        Map<UUID, String> names = userNames(list.stream().map(x -> x.createdBy).toList());
+        Map<UUID, String> names = UserNames.of(list.stream().map(x -> x.createdBy).toList());
         boolean cost = currentUser.canViewCost();
         List<QuotationRow> rows = list.stream().map(x -> new QuotationRow(x.id, x.docNo, x.revision, x.displayNo(), x.status,
                 x.title, x.customerId, x.customerName, x.leadId, x.issueDate, x.validUntil, x.discountPct, x.totalAmount,
@@ -412,7 +415,7 @@ public class QuotationService {
     @Transactional
     public List<PendingApproval> pendingApprovals() {
         List<Approval> list = Approval.list("targetType = 'quotation' and status = 'pending' order by createdAt");
-        Map<UUID, String> names = userNames(list.stream().map(a -> a.requestedBy).toList());
+        Map<UUID, String> names = UserNames.of(list.stream().map(a -> a.requestedBy).toList());
         List<PendingApproval> out = new ArrayList<>();
         for (Approval a : list) {
             Quotation x = Quotation.findById(a.targetId);
@@ -427,9 +430,7 @@ public class QuotationService {
 
     @Transactional
     public QuotationDto decide(UUID approvalId, boolean approve, String comment) {
-        if (!currentUser.can(Perm.QUOTATION_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์อนุมัติ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์อนุมัติ", Perm.QUOTATION_APPROVE);
         Approval a = Approval.findById(approvalId);
         if (a == null || !Approval.PENDING.equals(a.status)) {
             throw ApiException.notFound("ไม่พบคำขออนุมัติที่รอดำเนินการ");
@@ -438,7 +439,8 @@ public class QuotationService {
         if (x == null || !Quotation.PENDING_APPROVAL.equals(x.status)) {
             throw ApiException.conflict("invalid_status", "ใบเสนอราคาไม่ได้อยู่ในสถานะรออนุมัติ");
         }
-        if (a.requestedBy != null && a.requestedBy.equals(currentUser.id()) && !"owner".equals(roleCode())) {
+        boolean self = a.requestedBy != null && a.requestedBy.equals(currentUser.id());
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติคำขอของตัวเองไม่ได้");
         }
         a.status = approve ? Approval.APPROVED : Approval.REJECTED;
@@ -452,7 +454,7 @@ public class QuotationService {
                     a.comment, "/quotations/" + x.id, "approval", a.id);
         }
         audit.log("quotation", x.id, approve ? AuditService.ACTION_APPROVE : AuditService.ACTION_REJECT, null,
-                Map.of("approval", a.id.toString(), "comment", a.comment == null ? "" : a.comment));
+                SelfApproval.mark(Map.of("approval", a.id.toString(), "comment", a.comment == null ? "" : a.comment), self && approve));
         return toDto(x, QuotationItem.listFor(x.id));
     }
 
@@ -482,14 +484,7 @@ public class QuotationService {
     // ================================================================= internals
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.QUOTATION_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขใบเสนอราคา");
-        }
-    }
-
-    private String roleCode() {
-        com.ktt.auth.User u = com.ktt.auth.User.findById(currentUser.id());
-        return u == null ? null : u.role.code;
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขใบเสนอราคา", Perm.QUOTATION_WRITE);
     }
 
     /** ผู้ไม่มี lead.read_all เห็นเฉพาะใบที่ตนสร้าง หรือของลีดที่ตนรับผิดชอบ */
@@ -611,7 +606,7 @@ public class QuotationService {
         Approval a = Approval.latestFor("quotation", x.id);
         ApprovalInfo info = null;
         if (a != null) {
-            Map<UUID, String> n = userNames(java.util.Arrays.asList(a.requestedBy, a.decidedBy));
+            Map<UUID, String> n = UserNames.of(java.util.Arrays.asList(a.requestedBy, a.decidedBy));
             info = new ApprovalInfo(a.id, a.status, a.reason, n.get(a.requestedBy), n.get(a.decidedBy), a.comment,
                     a.createdAt, a.decidedAt);
         }
@@ -629,7 +624,7 @@ public class QuotationService {
                 x.vatPct, x.vatAmount, x.roundingMode, x.roundingAmount, x.whtPct, x.whtAmount, x.totalAmount,
                 cost ? x.costTotal : null, cost ? margin(x) : null, x.durationDays, x.warrantyTerms, x.scopeIn,
                 x.scopeOut, x.notes, x.lostReason, x.sentAt, x.decidedAt,
-                userNames(java.util.Collections.singletonList(x.createdBy)).get(x.createdBy), x.createdAt, x.updatedAt,
+                UserNames.of(java.util.Collections.singletonList(x.createdBy)).get(x.createdBy), x.createdAt, x.updatedAt,
                 itemDtos, info, x.discountPct.compareTo(BigDecimal.valueOf(threshold)) > 0, threshold, x.isEditable(),
                 maxRev == null || maxRev.intValue() == x.revision, projectOf(x.id));
     }
@@ -683,23 +678,5 @@ public class QuotationService {
         m.put("whtPct", x.whtPct);
         m.put("totalAmount", x.totalAmount);
         return m;
-    }
-
-    static Map<UUID, String> userNames(List<UUID> ids) {
-        Map<UUID, String> out = new HashMap<>();
-        java.util.Set<UUID> unique = new java.util.HashSet<>(ids);
-        unique.remove(null);
-        if (unique.isEmpty()) {
-            return out;
-        }
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = Quotation.getEntityManager().createNativeQuery("select id, name from users where id in (:ids)")
-                .setParameter("ids", unique).getResultList();
-        rows.forEach(r -> out.put((UUID) r[0], (String) r[1]));
-        return out;
-    }
-
-    static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }

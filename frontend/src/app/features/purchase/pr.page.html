@@ -1,0 +1,172 @@
+@if (ready()) {
+  <div class="page wide">
+    <a routerLink="/purchase" class="back"><mat-icon>arrow_back</mat-icon> จัดซื้อ</a>
+    <div class="page-head">
+      <div>
+        <h1>
+          {{ pr()?.docNo ?? 'ใบขอซื้อใหม่' }}
+          @if (pr(); as p) {
+            <span class="chip" [class]="st[p.status].tone">{{ st[p.status].label }}</span>
+          }
+        </h1>
+        @if (pr(); as p) {
+          <p>ขอโดย {{ p.createdByName }} {{ p.createdAt | thDate }}
+            @if (p.poId) {
+              , สั่งซื้อแล้ว <a [routerLink]="['/purchase/orders', p.poId]">{{ p.poNo }}</a>
+            }
+          </p>
+        }
+      </div>
+      <div class="actions">
+        @if (pr(); as p) {
+          @if (p.canApprove) {
+            <button mat-stroked-button (click)="decide(false)">ไม่อนุมัติ</button>
+            <button mat-flat-button class="btn-primary" (click)="decide(true)"><mat-icon>check</mat-icon> อนุมัติ</button>
+          }
+          @if (p.status === 'draft' && p.canEdit) {
+            <button mat-flat-button class="btn-primary" (click)="submit()" [disabled]="dirty()"><mat-icon>send</mat-icon> ส่งขออนุมัติ</button>
+          }
+          @if (p.canQuote) {
+            <button mat-flat-button (click)="addQuote(null)"><mat-icon>request_quote</mat-icon> บันทึกราคาผู้ขาย</button>
+          }
+          @if (!['ordered', 'cancelled'].includes(p.status) && p.canEdit) {
+            <button mat-icon-button [matMenuTriggerFor]="more" aria-label="เพิ่มเติม"><mat-icon>more_vert</mat-icon></button>
+            <mat-menu #more="matMenu">
+              <button mat-menu-item (click)="cancel()"><mat-icon>block</mat-icon>ยกเลิกใบขอซื้อ</button>
+            </mat-menu>
+          }
+        }
+      </div>
+    </div>
+
+    @if (pr()?.decisionComment) {
+      <p class="notice" [class.danger]="pr()!.status === 'rejected'">{{ pr()!.decidedByName }}: {{ pr()!.decisionComment }}</p>
+    }
+
+    <section class="panel panel-pad">
+      <div class="form-grid">
+        <mat-form-field>
+          <mat-label>ใช้กับโครงการ</mat-label>
+          <mat-select [(ngModel)]="m.projectId" (selectionChange)="touch()" [disabled]="!editable()">
+            <mat-option [value]="null">– ไม่ระบุ (เติมสต็อก) –</mat-option>
+            @for (p of projects(); track p.id) {
+              <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>รับเข้าคลัง</mat-label>
+          <mat-select [(ngModel)]="m.warehouseId" (selectionChange)="touch()" [disabled]="!editable()">
+            <mat-option [value]="null">– ส่งตรงหน้างาน –</mat-option>
+            @for (w of warehouses(); track w.id) {
+              <mat-option [value]="w.id">{{ w.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>วันที่ขอ</mat-label>
+          <input matInput type="date" [(ngModel)]="m.requestDate" (ngModelChange)="touch()" [disabled]="!editable()" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>ต้องการใช้วันที่</mat-label>
+          <input matInput type="date" [(ngModel)]="m.requiredDate" (ngModelChange)="touch()" [disabled]="!editable()" />
+        </mat-form-field>
+        <mat-form-field class="span-all">
+          <mat-label>หมายเหตุ</mat-label>
+          <input matInput [(ngModel)]="m.notes" (ngModelChange)="touch()" [disabled]="!editable()" />
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="scroll">
+        <table class="items">
+          <thead><tr><th class="c-no">#</th><th>รายการ</th><th class="c-qty num">จำนวน</th><th class="c-unit">หน่วย</th><th class="c-money num">ราคาประมาณ</th><th>หมายเหตุ</th><th class="c-act"></th></tr></thead>
+          <tbody>
+            @for (it of m.items; track $index; let i = $index) {
+              <tr>
+                <td class="c-no">{{ i + 1 }}</td>
+                <td>
+                  <app-material-input [(description)]="it.description" [code]="it.materialCode ?? null" [disabled]="!editable()"
+                    (picked)="it.materialId = $event.id; it.materialCode = $event.code; it.unit = $event.unit; it.estUnitPrice = $event.costPrice; touch()" (typed)="touch()" />
+                </td>
+                <td><input type="number" min="0" step="any" [(ngModel)]="it.quantity" (ngModelChange)="touch()" [disabled]="!editable()" aria-label="จำนวน" /></td>
+                <td><input [(ngModel)]="it.unit" (ngModelChange)="touch()" [disabled]="!editable()" aria-label="หน่วย" /></td>
+                <td><input type="number" min="0" step="any" [(ngModel)]="it.estUnitPrice" (ngModelChange)="touch()" [disabled]="!editable()" aria-label="ราคาประมาณ" /></td>
+                <td><input [(ngModel)]="it.note" (ngModelChange)="touch()" [disabled]="!editable()" aria-label="หมายเหตุ" /></td>
+                <td class="c-act">
+                  @if (editable()) {
+                    <button mat-icon-button (click)="m.items.splice(i, 1); touch()" aria-label="ลบแถว"><mat-icon>close</mat-icon></button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="sec-head">
+        @if (editable()) {
+          <button mat-button (click)="addItem()"><mat-icon>add</mat-icon> เพิ่มรายการ</button>
+        }
+        <span class="grow"></span>
+        <span class="small muted">ประมาณการ {{ estTotal() | money }} บาท</span>
+        @if (editable()) {
+          <button mat-flat-button (click)="save()" [disabled]="busy() || !dirty()">บันทึก</button>
+        }
+      </div>
+    </section>
+
+    @if (pr(); as p) {
+      @if (p.quotes.length || p.canQuote) {
+        <section class="panel">
+          <div class="sec-head"><h2>เปรียบเทียบราคา</h2><span class="muted small">ราคาก่อน VAT ช่องสีเขียวคือราคาต่ำสุดของรายการนั้น</span></div>
+          <div class="scroll">
+            <table class="items view">
+              <thead>
+                <tr>
+                  <th>รายการ</th><th class="num">จำนวน</th>
+                  @for (q of p.quotes; track q.id) {
+                    <th class="num">
+                      <button class="link" (click)="addQuote(q)" [disabled]="!p.canQuote">{{ q.supplierName }}</button>
+                      @if (q.supplierRating) {
+                        <div class="muted small">คะแนน {{ q.supplierRating }}</div>
+                      }
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (it of p.items; track it.id) {
+                  <tr>
+                    <td>{{ it.description }}</td>
+                    <td class="num">{{ it.quantity | qty }} {{ it.unit }}</td>
+                    @for (q of p.quotes; track q.id) {
+                      <td class="num" [class.best]="best()[it.id!] === q.id">{{ unitEx(q, it.id!) === null ? '–' : (unitEx(q, it.id!) | money) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr><td colspan="2">รวมก่อน VAT</td>@for (q of p.quotes; track q.id) {<td class="num" [class.best]="q === p.quotes[0]">{{ q.totalExVat | money }}</td>}</tr>
+                <tr><td colspan="2">ส่งของ / เครดิต</td>@for (q of p.quotes; track q.id) {<td class="num small">{{ q.deliveryDays ?? '–' }} วัน / {{ q.creditDays ?? '–' }} วัน</td>}</tr>
+                @if (p.canQuote) {
+                  <tr><td colspan="2"></td>@for (q of p.quotes; track q.id) {
+                    <td class="num">
+                      <button mat-stroked-button (click)="order(q)">สั่งซื้อ</button>
+                      <button mat-icon-button (click)="removeQuote(q)" aria-label="ลบใบเสนอราคา"><mat-icon>delete</mat-icon></button>
+                    </td>
+                  }</tr>
+                } @else {
+                  <tr><td colspan="2"></td>@for (q of p.quotes; track q.id) {<td class="num">@if (q.selected) {<span class="chip ok">เลือกแล้ว</span>}</td>}</tr>
+                }
+              </tfoot>
+            </table>
+          </div>
+          @if (!p.quotes.length) {
+            <p class="empty muted">ยังไม่มีราคาจากผู้ขาย กด "บันทึกราคาผู้ขาย" อย่างน้อย 1 ราย (แนะนำ 3 ราย)</p>
+          }
+        </section>
+      }
+    }
+  </div>
+}

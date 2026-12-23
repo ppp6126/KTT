@@ -1,0 +1,36 @@
+.back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 12px; color: var(--ktt-steel); text-decoration: none; }
+h1 .chip { font-size: 0.8rem; vertical-align: middle; margin-left: 8px; }
+h1.h2 { font-size: 1.2rem; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kpi { background: var(--ktt-paper); border: 1px solid var(--ktt-line); border-radius: var(--ktt-radius-m); padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.kpi strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.kpi.main { border-color: var(--ktt-ink-2); }
+.kpi .label, .terms .label { color: var(--ktt-steel); font-size: 0.82rem; }
+.neg { color: var(--ktt-danger); }
+.warn { color: #9a4b05; }
+.terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 16px; margin-bottom: 14px; }
+.terms div { display: flex; flex-direction: column; }
+section.panel { margin-bottom: 14px; }
+.sec-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 8px; flex-wrap: wrap; }
+.sec-head h2 { margin: 0; }
+.grow { flex: 1; }
+.dt { width: 200px; }
+.pad { padding: 0 16px 14px; }
+.row-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.scroll { overflow-x: auto; }
+.t { width: 100%; border-collapse: collapse; min-width: 720px; }
+.t th, .t td { padding: 9px 10px; border-top: 1px solid var(--ktt-line); text-align: left; vertical-align: middle; }
+.t th { background: #f6f7f6; color: var(--ktt-steel); font-weight: 500; white-space: nowrap; }
+.t tr.clickable { cursor: pointer; }
+.t tr.clickable:hover td { background: #f3f6f8; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chk { width: 40px; }
+.act { text-align: right; white-space: nowrap; }
+.mini { min-width: 0; padding: 0 8px; }
+.no { white-space: nowrap; font-weight: 600; }
+.small { font-size: 0.85rem; }
+.empty { text-align: center; padding: 24px; }
+.late { color: var(--ktt-danger); }
+.warn-text { color: #9a4b05; font-size: 0.9rem; }
+.pre { white-space: pre-line; margin: 8px 0 0; }

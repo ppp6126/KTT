@@ -1,0 +1,37 @@
+<h2 mat-dialog-title>เบิกงวด {{ sc.title }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <p class="muted">มูลค่าสัญญา {{ sc.amount | money }} เบิกแล้ว {{ sc.claimed | money }} คงเหลือ {{ remaining | money }}</p>
+  <mat-form-field class="full">
+    <mat-label>วันที่ตรวจรับ</mat-label>
+    <input matInput type="date" [(ngModel)]="m.claimDate" />
+  </mat-form-field>
+  <mat-form-field class="full">
+    <mat-label>รายละเอียดผลงาน</mat-label>
+    <input matInput [(ngModel)]="m.description" placeholder="เช่น เดินท่อร้อยสายชั้น 1 แล้วเสร็จ" />
+  </mat-form-field>
+  <div class="two">
+    <mat-form-field>
+      <mat-label>ผลงานสะสม (%)</mat-label>
+      <input matInput type="number" min="0" max="100" [(ngModel)]="m.progressPct" (ngModelChange)="fromPct()" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ยอดเบิกงวดนี้ (ก่อน VAT)</mat-label>
+      <input matInput type="number" min="0" [(ngModel)]="m.amount" />
+    </mat-form-field>
+  </div>
+  <dl class="calc">
+    <div><dt>หักประกันผลงาน {{ sc.retentionPct }}%</dt><dd>{{ ret() | money }}</dd></div>
+    <div><dt>หัก ณ ที่จ่าย {{ sc.whtPct }}%</dt><dd>{{ wht() | money }}</dd></div>
+    @if (sc.vatEnabled) {
+      <div><dt>VAT {{ sc.vatPct }}%</dt><dd>{{ vat() | money }}</dd></div>
+    }
+    <div class="grand"><dt>จ่ายสุทธิ</dt><dd>{{ net() | money }}</dd></div>
+  </dl>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !m.description || !(m.amount > 0)">บันทึก</button>
+</mat-dialog-actions>

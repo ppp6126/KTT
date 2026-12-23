@@ -172,6 +172,9 @@ public class AftercareResource {
         @Inject
         CurrentUser currentUser;
 
+        @Inject
+        com.ktt.project.ProjectService projects;
+
         @Override
         public String ownerType() {
             return "service_ticket";
@@ -183,7 +186,9 @@ public class AftercareResource {
             if (!ok) {
                 throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูไฟล์งานแจ้งซ่อม");
             }
-            if (ServiceTicket.findById(ownerId) == null) {
+            ServiceTicket t = ServiceTicket.findById(ownerId);
+            // รูปบ้านลูกค้าของโครงการที่ไม่เห็น เปิดไม่ได้ (M6)
+            if (t == null || !projects.canSeeProject(t.projectId)) {
                 throw ApiException.notFound("ไม่พบงานแจ้งซ่อม");
             }
         }

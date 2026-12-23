@@ -1,0 +1,57 @@
+<h2 mat-dialog-title>รับชำระ {{ d.docNo }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="sum">
+    <div><span>ยอดรวมภาษี</span><span>{{ d.totalAmount | money }}</span></div>
+    <div><span>ชำระแล้ว</span><span>{{ d.settledAmount | money }}</span></div>
+    <div class="strong"><span>ค้างชำระ</span><span>{{ d.outstanding | money }}</span></div>
+  </div>
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>วันที่รับเงิน</mat-label>
+      <input matInput type="date" [(ngModel)]="m.paidDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ช่องทาง</mat-label>
+      <mat-select [(ngModel)]="m.method">
+        @for (p of methods; track p[0]) {
+          <mat-option [value]="p[0]">{{ p[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เงินที่ได้รับจริง (บาท)</mat-label>
+      <input matInput type="number" min="0" step="0.01" [ngModel]="m.cashAmount" (ngModelChange)="m.cashAmount = $event; v.set(v() + 1)" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ลูกค้าหัก ณ ที่จ่าย (บาท)</mat-label>
+      <input matInput type="number" min="0" step="0.01" [ngModel]="m.whtAmount" (ngModelChange)="m.whtAmount = $event; v.set(v() + 1)" />
+      <mat-hint>ต้องได้หนังสือรับรอง 50 ทวิ</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เงินประกันผลงานที่ลูกค้ากันไว้</mat-label>
+      <input matInput type="number" min="0" step="0.01" [ngModel]="m.retentionAmount" (ngModelChange)="m.retentionAmount = $event; v.set(v() + 1)" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เลขอ้างอิง / เลขเช็ค</mat-label>
+      <input matInput [(ngModel)]="m.reference" />
+    </mat-form-field>
+  </div>
+  <p>
+    ตัดยอดครั้งนี้ <strong [class.bad]="settled() > (d.outstanding ?? 0) + 0.001">{{ settled() | money }}</strong> บาท
+    @if (Math.abs(settled() - (d.outstanding ?? 0)) < 0.005) {
+      (ชำระครบ)
+    }
+  </p>
+  <p class="muted small">ระบบจะออก{{ d.docType === 'invoice' && d.vatAmount > 0 ? 'ใบเสร็จรับเงิน/ใบกำกับภาษี' : 'ใบเสร็จรับเงิน' }}ให้อัตโนมัติ</p>
+  <mat-form-field class="full">
+    <mat-label>หมายเหตุ</mat-label>
+    <input matInput [(ngModel)]="m.notes" />
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || settled() <= 0">บันทึกรับชำระ</button>
+</mat-dialog-actions>

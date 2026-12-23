@@ -3,7 +3,9 @@ package com.ktt.purchase;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ktt.audit.AuditService;
+import com.ktt.audit.SelfApproval;
 import com.ktt.common.ApiException;
+import com.ktt.common.IdNames;
 import com.ktt.common.Money;
 import com.ktt.common.PageResult;
 import com.ktt.common.SqlValues;
@@ -146,9 +148,7 @@ public class PurchaseService {
 
     @Transactional
     public PrDto createPr(PrRequest req) {
-        if (!currentUser.can(Perm.PURCHASE_REQUEST) && !currentUser.can(Perm.PURCHASE_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์เขียนใบขอซื้อ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์เขียนใบขอซื้อ", Perm.PURCHASE_REQUEST, Perm.PURCHASE_WRITE);
         PurchaseRequest x = new PurchaseRequest();
         x.docNo = docNumbers.next(projects.prefix("purchase_request", "PR"), req.requestDate());
         x.createdBy = currentUser.id();
@@ -189,14 +189,13 @@ public class PurchaseService {
 
     @Transactional
     public PrDto decidePr(UUID id, boolean approve, String comment) {
-        if (!currentUser.can(Perm.PURCHASE_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์อนุมัติใบขอซื้อ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์อนุมัติใบขอซื้อ", Perm.PURCHASE_APPROVE);
         PurchaseRequest x = requirePr(id);
         if (!"submitted".equals(x.status)) {
             throw ApiException.conflict("invalid_status", "ใบขอซื้อนี้ไม่ได้รออนุมัติ");
         }
-        if (currentUser.id().equals(x.createdBy) && !isOwner()) {
+        boolean self = currentUser.id().equals(x.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติใบขอซื้อของตัวเองไม่ได้");
         }
         if (!approve && UserNames.blankToNull(comment) == null) {
@@ -211,7 +210,7 @@ public class PurchaseService {
                     x.decisionComment, "/purchase/requests/" + x.id, "purchase_request", x.id);
         }
         audit.log("purchase_request", x.id, approve ? AuditService.ACTION_APPROVE : AuditService.ACTION_REJECT, null,
-                Map.of("comment", x.decisionComment == null ? "" : x.decisionComment));
+                SelfApproval.mark(Map.of("comment", x.decisionComment == null ? "" : x.decisionComment), self && approve));
         return toDto(x);
     }
 
@@ -432,14 +431,13 @@ public class PurchaseService {
 
     @Transactional
     public PoDto decidePo(UUID id, boolean approve, String comment) {
-        if (!currentUser.can(Perm.PURCHASE_APPROVE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์อนุมัติใบสั่งซื้อ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์อนุมัติใบสั่งซื้อ", Perm.PURCHASE_APPROVE);
         PurchaseOrder x = requirePo(id);
         if (!"pending_approval".equals(x.status)) {
             throw ApiException.conflict("invalid_status", "ใบสั่งซื้อนี้ไม่ได้รออนุมัติ");
         }
-        if (currentUser.id().equals(x.createdBy) && !isOwner()) {
+        boolean self = currentUser.id().equals(x.createdBy);
+        if (self && !currentUser.isOwnerRole()) {
             throw ApiException.forbidden("self_approval", "อนุมัติใบสั่งซื้อของตัวเองไม่ได้");
         }
         x.status = approve ? "approved" : "draft";
@@ -452,7 +450,7 @@ public class PurchaseService {
                     UserNames.blankToNull(comment), "/purchase/orders/" + x.id, "purchase_order", x.id);
         }
         audit.log("purchase_order", x.id, approve ? AuditService.ACTION_APPROVE : AuditService.ACTION_REJECT, null,
-                Map.of("comment", comment == null ? "" : comment));
+                SelfApproval.mark(Map.of("comment", comment == null ? "" : comment), self && approve));
         return toDto(x);
     }
 
@@ -510,9 +508,7 @@ public class PurchaseService {
 
     @Transactional
     public PoDto receive(UUID poId, ReceiveRequest req) {
-        if (!currentUser.can(Perm.PURCHASE_WRITE) && !currentUser.can(Perm.STOCK_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์รับสินค้า");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์รับสินค้า", Perm.PURCHASE_WRITE, Perm.STOCK_WRITE);
         // ล็อกใบสั่งซื้อกันรับของพร้อมกันเกินจำนวนสั่ง
         PurchaseOrder po = lockPo(poId);
         if (!"approved".equals(po.status) && !"partial".equals(po.status)) {
@@ -575,9 +571,7 @@ public class PurchaseService {
 
     @Transactional
     public PoDto voidReceipt(UUID grId) {
-        if (!currentUser.can(Perm.PURCHASE_WRITE) && !currentUser.can(Perm.STOCK_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ยกเลิกใบรับสินค้า");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ยกเลิกใบรับสินค้า", Perm.PURCHASE_WRITE, Perm.STOCK_WRITE);
         GoodsReceipt gr = grId == null ? null : GoodsReceipt.findById(grId, LockModeType.PESSIMISTIC_WRITE);
         if (gr == null || "void".equals(gr.status)) {
             throw ApiException.notFound("ไม่พบใบรับสินค้า");
@@ -781,26 +775,15 @@ public class PurchaseService {
     }
 
     private void requirePrAccess() {
-        if (!currentUser.can(Perm.PURCHASE_READ) && !currentUser.can(Perm.PURCHASE_REQUEST)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูใบขอซื้อ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูใบขอซื้อ", Perm.PURCHASE_READ, Perm.PURCHASE_REQUEST);
     }
 
     private void requireRead() {
-        if (!currentUser.can(Perm.PURCHASE_READ) && !currentUser.can(Perm.AP_READ) && !currentUser.can(Perm.STOCK_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูใบสั่งซื้อ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูใบสั่งซื้อ", Perm.PURCHASE_READ, Perm.AP_READ, Perm.STOCK_WRITE);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.PURCHASE_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์จัดซื้อ");
-        }
-    }
-
-    private boolean isOwner() {
-        com.ktt.auth.User u = com.ktt.auth.User.findById(currentUser.id());
-        return u != null && "owner".equals(u.role.code);
+        currentUser.requireAny("คุณไม่มีสิทธิ์จัดซื้อ", Perm.PURCHASE_WRITE);
     }
 
     private String projectLabel(UUID projectId) {
@@ -878,15 +861,6 @@ public class PurchaseService {
     }
 
     private Map<UUID, String> materialCodes(List<UUID> ids) {
-        Map<UUID, String> out = new HashMap<>();
-        Set<UUID> unique = new HashSet<>(ids);
-        unique.remove(null);
-        if (unique.isEmpty()) {
-            return out;
-        }
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select id, code from materials where id in (:ids)").setParameter("ids", unique).getResultList();
-        rows.forEach(r -> out.put(SqlValues.uuid(r[0]), (String) r[1]));
-        return out;
+        return IdNames.load("select id, code from materials where id in (:ids)", ids);
     }
 }

@@ -7,9 +7,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { errorMessage } from '../../core/api/api-error';
 import { todayIso } from '../../core/util/format';
 import { MoneyPipe, round2 } from '../../core/util/money';
+import { closeOnSave } from '../../shared/dialog-save';
 import { Contract, ContractUpdate, ContractsApi, FromQuotation, Milestone } from './contracts.api';
 
 const STYLES = `
@@ -33,33 +33,7 @@ const STYLES = `
 @Component({
   selector: 'app-milestone-editor',
   imports: [FormsModule, MatButtonModule, MatIconModule, MoneyPipe],
-  template: `
-    <table class="ms">
-      <thead><tr><th style="width:36px">งวด</th><th>ชื่องวด / เงื่อนไขการส่งมอบ</th><th style="width:84px" class="num">%</th><th style="width:120px" class="num">จำนวนเงิน</th><th style="width:150px">กำหนด</th><th style="width:40px"></th></tr></thead>
-      <tbody>
-        @for (m of items; track $index; let i = $index) {
-          <tr>
-            <td class="num">{{ i + 1 }}</td>
-            <td>
-              <input [(ngModel)]="m.name" [disabled]="m.editable === false" aria-label="ชื่องวด" placeholder="เช่น งานฐานรากแล้วเสร็จ" />
-            </td>
-            <td><input type="number" min="0" max="100" step="any" [(ngModel)]="m.pct" [disabled]="m.editable === false" aria-label="% งวด" /></td>
-            <td class="num">{{ amountOf(m.pct) | money }}</td>
-            <td><input type="date" [(ngModel)]="m.dueDate" [disabled]="m.editable === false" aria-label="กำหนด" /></td>
-            <td>
-              @if (m.editable !== false) {
-                <button mat-icon-button (click)="items.splice(i, 1)" aria-label="ลบงวด"><mat-icon>close</mat-icon></button>
-              }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-    <div class="sum">
-      <button mat-button (click)="items.push({ id: null, name: 'งวดที่ ' + (items.length + 1), criteria: null, pct: 0, dueDate: null })"><mat-icon>add</mat-icon> เพิ่มงวด</button>
-      <span>รวม <strong [class.bad]="Math.abs(totalPct() - 100) > 0.01">{{ totalPct() }}%</strong> = {{ amountOf(totalPct()) | money }} บาท</span>
-    </div>
-  `,
+  templateUrl: './milestone-editor.html',
   styles: STYLES,
 })
 export class MilestoneEditor {
@@ -94,62 +68,7 @@ export interface FromQuotationData {
 @Component({
   selector: 'app-from-quotation-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, MoneyPipe, MilestoneEditor],
-  template: `
-    <h2 mat-dialog-title>สร้างโครงการและสัญญาจาก {{ data.displayNo }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      <p class="muted">มูลค่าสัญญา (ก่อน VAT) {{ data.baseAmount | money }} บาท ตามใบเสนอราคา ข้อมูลลูกค้าคัดลอกจากใบเสนอราคา</p>
-      <mat-form-field class="full">
-        <mat-label>ชื่อโครงการ</mat-label>
-        <input matInput [(ngModel)]="m.projectName" />
-      </mat-form-field>
-      <mat-form-field class="full">
-        <mat-label>ที่ตั้งไซต์งาน (เว้นว่างเพื่อใช้จากลีด)</mat-label>
-        <input matInput [(ngModel)]="m.siteAddress" />
-      </mat-form-field>
-      <div class="grid">
-        <mat-form-field>
-          <mat-label>วันที่ทำสัญญา</mat-label>
-          <input matInput type="date" [(ngModel)]="m.contractDate" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>เริ่มงาน</mat-label>
-          <input matInput type="date" [(ngModel)]="m.startDate" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>สิ้นสุดสัญญา</mat-label>
-          <input matInput type="date" [(ngModel)]="m.endDate" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>เงินล่วงหน้า %</mat-label>
-          <input matInput type="number" min="0" max="100" [(ngModel)]="m.advancePct" />
-          <mat-hint>หักคืนตามสัดส่วนทุกงวด</mat-hint>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>เงินประกันผลงาน %</mat-label>
-          <input matInput type="number" min="0" max="100" [(ngModel)]="m.retentionPct" />
-          <mat-hint>ลูกค้ากันไว้ทุกงวด</mat-hint>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>ลูกค้าหัก ณ ที่จ่าย</mat-label>
-          <mat-select [(ngModel)]="m.whtPct">
-            @for (w of [0, 1, 2, 3, 5]; track w) {
-              <mat-option [value]="w">{{ w }}%</mat-option>
-            }
-          </mat-select>
-          <mat-hint>นิติบุคคลจ้างทำของ 3%</mat-hint>
-        </mat-form-field>
-      </div>
-      <h3>งวดงาน</h3>
-      <app-milestone-editor #ed [list]="milestones" [amount]="data.baseAmount" />
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>ยกเลิก</button>
-      <button mat-flat-button class="btn-primary" (click)="save(ed)" [disabled]="busy()">สร้างโครงการและสัญญา</button>
-    </mat-dialog-actions>
-  `,
+  templateUrl: './from-quotation-dialog.html',
   styles: STYLES,
 })
 export class FromQuotationDialog {
@@ -194,13 +113,7 @@ export class FromQuotationDialog {
       return;
     }
     this.busy.set(true);
-    this.api.fromQuotation(body).subscribe({
-      next: (c) => this.ref.close(c),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.fromQuotation(body).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }
 
@@ -209,98 +122,7 @@ export class FromQuotationDialog {
 @Component({
   selector: 'app-contract-edit-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatCheckboxModule],
-  template: `
-    <h2 mat-dialog-title>แก้ไขสัญญา {{ c.docNo }}</h2>
-    <mat-dialog-content class="content">
-      @if (error()) {
-        <p class="err" role="alert">{{ error() }}</p>
-      }
-      @if (!draft) {
-        <p class="muted">สัญญามีผลแล้ว แก้มูลค่าและเงื่อนไขการเงินไม่ได้ ให้ทำเป็นงานเพิ่ม-ลด (VO)</p>
-      }
-      <mat-form-field class="full">
-        <mat-label>ชื่อสัญญา / งาน</mat-label>
-        <input matInput [(ngModel)]="m.title" required />
-      </mat-form-field>
-      <div class="grid">
-        <mat-form-field style="grid-column: span 2">
-          <mat-label>ผู้ว่าจ้าง</mat-label>
-          <input matInput [(ngModel)]="m.customerName" required />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>เลขผู้เสียภาษี</mat-label>
-          <input matInput [(ngModel)]="m.customerTaxId" maxlength="13" />
-        </mat-form-field>
-      </div>
-      <mat-form-field class="full">
-        <mat-label>ที่อยู่ผู้ว่าจ้าง</mat-label>
-        <textarea matInput rows="2" [(ngModel)]="m.customerAddress"></textarea>
-      </mat-form-field>
-      <div class="grid">
-        <mat-form-field>
-          <mat-label>วันที่ทำสัญญา</mat-label>
-          <input matInput type="date" [(ngModel)]="m.contractDate" required />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>เริ่มงาน</mat-label>
-          <input matInput type="date" [(ngModel)]="m.startDate" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>สิ้นสุดสัญญา</mat-label>
-          <input matInput type="date" [(ngModel)]="m.endDate" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>มูลค่าก่อน VAT (บาท)</mat-label>
-          <input matInput type="number" min="0" [(ngModel)]="m.amount" [disabled]="!draft" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>VAT %</mat-label>
-          <input matInput type="number" min="0" max="20" [(ngModel)]="m.vatPct" [disabled]="!draft || !m.vatEnabled" />
-        </mat-form-field>
-        <div class="chk"><mat-checkbox [(ngModel)]="m.vatEnabled" [disabled]="!draft">คิด VAT</mat-checkbox></div>
-        <mat-form-field>
-          <mat-label>เงินล่วงหน้า %</mat-label>
-          <input matInput type="number" min="0" max="100" [(ngModel)]="m.advancePct" [disabled]="!draft" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>เงินประกันผลงาน %</mat-label>
-          <input matInput type="number" min="0" max="100" [(ngModel)]="m.retentionPct" [disabled]="!draft" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>หัก ณ ที่จ่าย</mat-label>
-          <mat-select [(ngModel)]="m.whtPct">
-            @for (w of [0, 1, 2, 3, 5]; track w) {
-              <mat-option [value]="w">{{ w }}%</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>ค่าปรับรายวัน (บาท)</mat-label>
-          <input matInput type="number" min="0" [(ngModel)]="m.penaltyPerDay" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>รับประกันผลงาน (เดือน)</mat-label>
-          <input matInput type="number" min="0" max="240" [(ngModel)]="m.warrantyMonths" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>วันที่ลงนาม</mat-label>
-          <input matInput type="date" [(ngModel)]="m.signedAt" />
-        </mat-form-field>
-      </div>
-      <mat-form-field class="full">
-        <mat-label>เงื่อนไขสัญญา</mat-label>
-        <textarea matInput rows="5" [(ngModel)]="m.terms"></textarea>
-      </mat-form-field>
-      <mat-form-field class="full">
-        <mat-label>หมายเหตุภายใน</mat-label>
-        <textarea matInput rows="2" [(ngModel)]="m.notes"></textarea>
-      </mat-form-field>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>ยกเลิก</button>
-      <button mat-flat-button (click)="save()" [disabled]="busy()">บันทึก</button>
-    </mat-dialog-actions>
-  `,
+  templateUrl: './contract-edit-dialog.html',
   styles: STYLES + `.chk { display: flex; align-items: center; height: 56px; }`,
 })
 export class ContractEditDialog {
@@ -355,12 +177,6 @@ export class ContractEditDialog {
       signedAt: m.signedAt || null,
     };
     this.busy.set(true);
-    this.api.update(this.c.id, body).subscribe({
-      next: (c) => this.ref.close(c),
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+    this.api.update(this.c.id, body).subscribe(closeOnSave(this.ref, this.busy, this.error));
   }
 }

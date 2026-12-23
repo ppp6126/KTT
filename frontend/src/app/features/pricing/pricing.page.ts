@@ -16,7 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
 import { CanDirective } from '../../shared/can.directive';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { saveBlob } from '../../shared/files';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
@@ -151,15 +151,12 @@ export class PricingPage implements OnInit {
   remove(item: MaterialRow | RateRow): void {
     const type = this.type();
     if (!type) return;
-    confirmAction(this.dialog, {
+    confirmThen(this.dialog, {
       title: 'ลบรายการ',
       message: `ลบ ${item.code} ${item.name} ออกจากฐานราคา (BOQ เดิมไม่เปลี่ยน)`,
       confirmText: 'ลบ',
       danger: true,
-    }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.delete(type, item.id).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) });
-    });
+    }, () => this.api.delete(type, item.id)).subscribe({ next: () => this.load(), error: (e) => this.notify.error(e) });
   }
 
   history(item: MaterialRow | RateRow): void {

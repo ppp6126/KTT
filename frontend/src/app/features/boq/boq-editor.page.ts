@@ -15,7 +15,7 @@ import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmAction, confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
 import { QuotationsApi } from '../quotations/quotations.api';
@@ -239,16 +239,13 @@ export class BoqEditorPage implements OnInit {
   remove(): void {
     const b = this.boq();
     if (!b) return;
-    confirmAction(this.dialog, { title: 'ลบ BOQ', message: `ลบ "${b.name}"`, confirmText: 'ลบ', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.delete(b.id).subscribe({
-        next: () => {
-          this.savedRows = JSON.stringify(this.rows());
-          this.savedHeader = JSON.stringify(this.header());
-          this.router.navigate(['/leads', b.leadId]);
-        },
-        error: (e) => this.notify.error(e),
-      });
+    confirmThen(this.dialog, { title: 'ลบ BOQ', message: `ลบ "${b.name}"`, confirmText: 'ลบ', danger: true }, () => this.api.delete(b.id)).subscribe({
+      next: () => {
+        this.savedRows = JSON.stringify(this.rows());
+        this.savedHeader = JSON.stringify(this.header());
+        this.router.navigate(['/leads', b.leadId]);
+      },
+      error: (e) => this.notify.error(e),
     });
   }
 

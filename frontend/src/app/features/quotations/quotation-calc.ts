@@ -1,4 +1,4 @@
-import { round2 } from '../../core/util/money';
+import { lineAmount, percentOf, round2, sumOf } from '../../core/util/money';
 
 export interface QLine {
   itemType: string;
@@ -37,18 +37,18 @@ function floorTo(v: number, unit: number): number {
 
 /** เหมือน QuotationCalculator ฝั่ง backend ทุกขั้น (ใช้แสดงยอดทันทีขณะแก้ไข) */
 export function calcQuotation(i: QInput): QResult {
-  const amounts = i.lines.map((l) => (l.itemType === 'item' ? round2((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0)) : 0));
-  const subtotal = round2(amounts.reduce((a, b) => a + b, 0));
-  const discount = round2((subtotal * (Number(i.discountPct) || 0)) / 100);
+  const amounts = i.lines.map((l) => (l.itemType === 'item' ? lineAmount(l.quantity, l.unitPrice) : 0));
+  const subtotal = sumOf(amounts, (a) => a);
+  const discount = percentOf(subtotal, Number(i.discountPct) || 0);
   const afterDiscount = round2(subtotal - discount);
-  const overhead = round2((afterDiscount * (Number(i.overheadPct) || 0)) / 100);
+  const overhead = percentOf(afterDiscount, Number(i.overheadPct) || 0);
   const beforeVat = round2(afterDiscount + overhead);
   const unit = UNIT[i.roundingMode];
   const vatBase = unit ? floorTo(beforeVat, unit) : beforeVat;
-  const vat = i.vatEnabled ? round2((vatBase * (Number(i.vatPct) || 0)) / 100) : 0;
+  const vat = i.vatEnabled ? percentOf(vatBase, Number(i.vatPct) || 0) : 0;
   let total = round2(vatBase + vat);
   if (unit) total = floorTo(total, unit);
   const rounding = round2(total - (beforeVat + vat));
-  const wht = round2((beforeVat * (Number(i.whtPct) || 0)) / 100);
+  const wht = percentOf(beforeVat, Number(i.whtPct) || 0);
   return { amounts, subtotal, discount, overhead, beforeVat, vat, rounding, total, wht, payable: round2(total - wht) };
 }

@@ -41,7 +41,7 @@ public final class FinanceCalculator {
         List<BigDecimal> amounts = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
         for (Line l : in.lines()) {
-            BigDecimal a = Money.round2(Money.z(l.quantity()).multiply(Money.z(l.unitPrice())));
+            BigDecimal a = Money.times(l.quantity(), l.unitPrice());
             amounts.add(a);
             subtotal = subtotal.add(a);
         }
@@ -142,5 +142,13 @@ public final class FinanceCalculator {
         BigDecimal diff = Money.round2(Money.z(original).subtract(Money.z(correct)));
         BigDecimal vat = vatEnabled ? Money.pct(diff, vatPct) : BigDecimal.ZERO.setScale(2);
         return new CreditResult(diff, vat, diff.add(vat));
+    }
+
+    /**
+     * L12: ตรวจซ้ำตอนออกใบลดหนี้ — ยอดลดหนี้ที่ออกไปแล้วของเอกสารอ้างอิง + ยอดของใบนี้ ต้องไม่เกินมูลค่าของเอกสารอ้างอิง
+     * (กันสร้างฉบับร่างสองใบพร้อมกันแล้วออกทั้งคู่จนรวมเกินมูลค่าเดิม)
+     */
+    public static boolean creditExceeds(BigDecimal refTaxable, BigDecimal issuedCredits, BigDecimal thisCredit) {
+        return Money.z(issuedCredits).add(Money.z(thisCredit)).compareTo(Money.z(refTaxable)) > 0;
     }
 }

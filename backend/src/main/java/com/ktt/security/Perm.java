@@ -68,6 +68,8 @@ public final class Perm {
     public static final String SUBCONTRACT_WRITE = "subcontract.write";
     public static final String LABOR_READ = "labor.read";
     public static final String LABOR_WRITE = "labor.write";
+    /** บันทึกว่าจ่ายค่าแรงแล้ว แยกจาก labor.write (โฟร์แมนบันทึกเวลาได้แต่ทำจ่ายไม่ได้) */
+    public static final String LABOR_PAY = "labor.pay";
     public static final String AP_READ = "ap.read";
     public static final String AP_WRITE = "ap.write";
     public static final String AP_APPROVE = "ap.approve";

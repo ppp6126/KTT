@@ -1,0 +1,10 @@
+<div class="page wide">
+  <a routerLink="/reports/cost" class="back"><mat-icon>arrow_back</mat-icon> ต้นทุนโครงการ</a>
+  <div class="page-head">
+    <div>
+      <h1>ต้นทุน {{ name() }}</h1>
+      <p><a [routerLink]="['/projects', id()]">เปิดหน้าโครงการ</a></p>
+    </div>
+  </div>
+  <app-project-cost [projectId]="id()" />
+</div>

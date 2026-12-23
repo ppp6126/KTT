@@ -16,9 +16,9 @@
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <!-- Quarkus LTS: อัปเดตได้ด้วย `quarkus update` หรือ `mvn io.quarkus.platform:quarkus-maven-plugin:update` -->
-        <quarkus.platform.version>3.20.0</quarkus.platform.version>
+        <quarkus.platform.version>3.20.6</quarkus.platform.version>
         <bouncycastle.version>1.78.1</bouncycastle.version>
-        <poi.version>5.2.5</poi.version>
+        <poi.version>5.5.1</poi.version>
         <compiler-plugin.version>3.13.0</compiler-plugin.version>
         <surefire-plugin.version>3.5.2</surefire-plugin.version>
         <skipITs>true</skipITs>

@@ -1,0 +1,54 @@
+<h2 mat-dialog-title>ทำจ่ายเจ้าหนี้</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid">
+    <mat-form-field class="span">
+      <mat-label>ผู้ขาย / ผู้รับเหมาช่วง</mat-label>
+      <mat-select [(ngModel)]="supplierId" (selectionChange)="loadBills()">
+        @for (s of suppliers(); track s.id) {
+          <mat-option [value]="s.id">{{ s.code }} {{ s.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันที่จ่าย</mat-label>
+      <input matInput type="date" [(ngModel)]="payDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วิธีจ่าย</mat-label>
+      <mat-select [(ngModel)]="method">
+        @for (m of methods; track m[0]) {
+          <mat-option [value]="m[0]">{{ m[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  @if (supplierId) {
+    <table class="t">
+      <thead><tr><th></th><th>ใบตั้งหนี้</th><th>วันที่</th><th>ครบกำหนด</th><th class="num">คงค้าง</th><th class="num">จ่ายครั้งนี้</th></tr></thead>
+      <tbody>
+        @for (b of bills(); track b.id) {
+          <tr>
+            <td><mat-checkbox [(ngModel)]="sel[b.id]" (change)="amt[b.id] = sel[b.id] ? round(b.outstanding!) : 0; touch()" [aria-label]="b.docNo" /></td>
+            <td>{{ b.docNo }} <span class="muted small">{{ b.supplierInvoiceNo }}</span></td>
+            <td class="small">{{ b.billDate | thDate }}</td>
+            <td class="small" [class.bad]="b.overdue">{{ b.dueDate | thDate }}</td>
+            <td class="num">{{ b.outstanding | money }}</td>
+            <td class="num"><input type="number" min="0" [max]="b.outstanding!" [(ngModel)]="amt[b.id]" (ngModelChange)="sel[b.id] = amt[b.id] > 0; touch()" [disabled]="!sel[b.id]" aria-label="ยอดจ่าย" /></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="muted">ไม่มีใบตั้งหนี้ที่อนุมัติแล้วรอจ่าย</td></tr>
+        }
+      </tbody>
+      <tfoot><tr><td colspan="5">ยอดจ่ายรวม (ก่อนหัก ณ ที่จ่าย)</td><td class="num">{{ total() | money }}</td></tr></tfoot>
+    </table>
+    <p class="muted small">ภาษีหัก ณ ที่จ่ายคำนวณตามอัตราในใบตั้งหนี้แต่ละใบ และออกหนังสือรับรอง 50 ทวิ ให้เมื่อบันทึกจ่าย</p>
+  }
+  <mat-form-field class="full"><mat-label>หมายเหตุ</mat-label><input matInput [(ngModel)]="notes" /></mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !(total() > 0)">สร้างใบสำคัญจ่าย</button>
+</mat-dialog-actions>

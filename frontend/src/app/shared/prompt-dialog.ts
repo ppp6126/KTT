@@ -20,27 +20,8 @@ export interface PromptData {
 @Component({
   selector: 'app-prompt-dialog',
   imports: [FormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
-  template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
-    <mat-dialog-content>
-      @if (data.message) {
-        <p>{{ data.message }}</p>
-      }
-      <mat-form-field class="w-full">
-        <mat-label>{{ data.label }}</mat-label>
-        @if (data.multiline) {
-          <textarea matInput rows="3" [(ngModel)]="value" cdkFocusInitial></textarea>
-        } @else {
-          <input matInput [(ngModel)]="value" cdkFocusInitial (keydown.enter)="value.trim() && ref.close(value.trim())" />
-        }
-      </mat-form-field>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>ยกเลิก</button>
-      <button mat-flat-button [disabled]="data.required && !value.trim()" (click)="ref.close(value.trim())">{{ data.confirmText }}</button>
-    </mat-dialog-actions>
-  `,
-  styles: `.w-full { width: min(440px, 76vw); }`,
+  templateUrl: './prompt-dialog.html',
+  styleUrl: './prompt-dialog.scss',
 })
 export class PromptDialog {
   readonly data = inject<PromptData>(MAT_DIALOG_DATA);

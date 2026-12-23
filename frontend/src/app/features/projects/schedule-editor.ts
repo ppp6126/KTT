@@ -6,7 +6,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { addDaysIso, daysBetween, thDateShort, todayIso } from '../../core/util/format';
+import { addDaysIso, daysBetween, isoDate, thDateShort, todayIso } from '../../core/util/format';
 import { Lookups } from '../../shared/lookups';
 import { Notify } from '../../shared/notify.service';
 import { Schedule, TaskInput, ProjectsApi } from './projects.api';
@@ -39,175 +39,8 @@ const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.'
 @Component({
   selector: 'app-schedule-editor',
   imports: [FormsModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, MatCheckboxModule],
-  template: `
-    <div class="bar">
-      @if (canEdit()) {
-        <button mat-stroked-button (click)="addRoot()"><mat-icon>add</mat-icon> เพิ่มหมวด/งาน</button>
-        <button mat-button [matMenuTriggerFor]="tools"><mat-icon>tune</mat-icon> เครื่องมือ</button>
-        <mat-menu #tools="matMenu">
-          <button mat-menu-item (click)="weightByDays()"><mat-icon>balance</mat-icon>น้ำหนักงาน = จำนวนวัน</button>
-          <button mat-menu-item (click)="chainDates()"><mat-icon>link</mat-icon>เลื่อนวันตามงานก่อนหน้า</button>
-        </mat-menu>
-        <span class="grow"></span>
-        @if (dirty()) {
-          <span class="muted small">ยังไม่ได้บันทึก</span>
-          <button mat-button (click)="reset()">ยกเลิก</button>
-        }
-        <button mat-flat-button (click)="save()" [disabled]="!dirty() || busy()">บันทึกแผนงาน</button>
-      } @else {
-        <span class="muted small">ดูอย่างเดียว ผู้จัดการโครงการเป็นผู้แก้แผนงาน</span>
-      }
-    </div>
-
-    <div class="scroll">
-      <table class="gantt">
-        <thead>
-          <tr>
-            <th class="c-no">#</th>
-            <th class="c-name">งาน</th>
-            <th class="c-date">เริ่ม</th>
-            <th class="c-date">เสร็จ</th>
-            <th class="c-days num">วัน</th>
-            <th class="c-w num" matTooltip="น้ำหนักงานใช้คิด % ความคืบหน้ารวม">น้ำหนัก</th>
-            <th class="c-p num">% จริง</th>
-            <th class="c-p num">% แผน</th>
-            <th class="c-act"></th>
-            <th class="c-tl">
-              <div class="months">
-                @for (m of months(); track m.left) {
-                  <span [style.left.%]="m.left">{{ m.label }}</span>
-                }
-              </div>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of view(); track r.key; let i = $index) {
-            <tr [class.group]="!r.leaf" [class.late]="r.late">
-              <td class="c-no muted">{{ r.wbs }}</td>
-              <td class="c-name">
-                <div class="name" [style.padding-left.px]="r.depth * 18">
-                  @if (r.isMilestone) {
-                    <mat-icon class="ms" matTooltip="หมุดหมาย">flag</mat-icon>
-                  }
-                  <input [(ngModel)]="r.src.name" (ngModelChange)="touch()" [disabled]="!canEdit()" aria-label="ชื่องาน" />
-                </div>
-              </td>
-              @if (r.leaf) {
-                <td class="c-date"><input type="date" [(ngModel)]="r.src.plannedStart" (ngModelChange)="touch()" [disabled]="!canEdit()" aria-label="วันเริ่ม" /></td>
-                <td class="c-date"><input type="date" [(ngModel)]="r.src.plannedEnd" (ngModelChange)="touch()" [disabled]="!canEdit()" aria-label="วันเสร็จ" /></td>
-                <td class="c-days num">{{ r.days ?? '' }}</td>
-                <td class="c-w"><input type="number" min="0" step="any" [(ngModel)]="r.src.weight" (ngModelChange)="touch()" [disabled]="!canEdit()" aria-label="น้ำหนัก" /></td>
-                <td class="c-p"><input type="number" min="0" max="100" [(ngModel)]="r.src.progressPct" (ngModelChange)="touch()" [disabled]="!canEdit()" aria-label="% จริง" /></td>
-              } @else {
-                <td class="c-date muted small">{{ short(r.start) }}</td>
-                <td class="c-date muted small">{{ short(r.end) }}</td>
-                <td class="c-days num muted">{{ r.days ?? '' }}</td>
-                <td class="c-w num muted">{{ r.weight }}</td>
-                <td class="c-p num strong">{{ r.actual }}</td>
-              }
-              <td class="c-p num muted">{{ r.planned }}</td>
-              <td class="c-act">
-                @if (canEdit()) {
-                  <button mat-icon-button [matMenuTriggerFor]="rowMenu" aria-label="จัดการงาน"><mat-icon>more_vert</mat-icon></button>
-                  <mat-menu #rowMenu="matMenu">
-                    <button mat-menu-item (click)="addChild(r.key)"><mat-icon>subdirectory_arrow_right</mat-icon>เพิ่มงานย่อย</button>
-                    <button mat-menu-item (click)="addBelow(r.key)"><mat-icon>add</mat-icon>เพิ่มงานถัดไป</button>
-                    <button mat-menu-item (click)="move(r.key, -1)"><mat-icon>arrow_upward</mat-icon>เลื่อนขึ้น</button>
-                    <button mat-menu-item (click)="move(r.key, 1)"><mat-icon>arrow_downward</mat-icon>เลื่อนลง</button>
-                    <button mat-menu-item (click)="indent(r.key)"><mat-icon>format_indent_increase</mat-icon>ย้ายเข้าเป็นงานย่อย</button>
-                    <button mat-menu-item (click)="outdent(r.key)" [disabled]="!r.src.parentKey"><mat-icon>format_indent_decrease</mat-icon>ย้ายออกหนึ่งระดับ</button>
-                    <button mat-menu-item (click)="r.src.isMilestone = !r.src.isMilestone; touch()"><mat-icon>flag</mat-icon>{{ r.isMilestone ? 'ไม่ใช่หมุดหมาย' : 'ตั้งเป็นหมุดหมาย' }}</button>
-                    <button mat-menu-item [matMenuTriggerFor]="pre"><mat-icon>link</mat-icon>งานก่อนหน้า</button>
-                    <button mat-menu-item [matMenuTriggerFor]="who"><mat-icon>person</mat-icon>ผู้รับผิดชอบ</button>
-                    <button mat-menu-item (click)="remove(r.key)"><mat-icon>delete</mat-icon>ลบงาน</button>
-                  </mat-menu>
-                  <mat-menu #pre="matMenu">
-                    <button mat-menu-item (click)="r.src.predecessorKey = null; touch()">ไม่มี</button>
-                    @for (o of view(); track o.key) {
-                      @if (o.key !== r.key && o.leaf) {
-                        <button mat-menu-item (click)="r.src.predecessorKey = o.key; touch()">
-                          {{ o.wbs }} {{ o.src.name }} @if (r.src.predecessorKey === o.key) { ✓ }
-                        </button>
-                      }
-                    }
-                  </mat-menu>
-                  <mat-menu #who="matMenu">
-                    <button mat-menu-item (click)="r.src.assigneeId = null; touch()">ไม่ระบุ</button>
-                    @for (u of users(); track u.id) {
-                      <button mat-menu-item (click)="r.src.assigneeId = u.id; touch()">{{ u.name }} @if (r.src.assigneeId === u.id) { ✓ }</button>
-                    }
-                  </mat-menu>
-                }
-              </td>
-              <td class="c-tl">
-                <div class="lane">
-                  @if (todayLeft() !== null) {
-                    <div class="today" [style.left.%]="todayLeft()"></div>
-                  }
-                  @if (r.barLeft !== null) {
-                    @if (r.isMilestone && r.leaf) {
-                      <div class="diamond" [style.left.%]="r.barLeft + r.barWidth" [matTooltip]="r.src.name + ' ' + short(r.end)"></div>
-                    } @else {
-                      <div class="gbar" [class.parent]="!r.leaf" [style.left.%]="r.barLeft" [style.width.%]="r.barWidth"
-                           [matTooltip]="r.src.name + ': ' + short(r.start) + ' – ' + short(r.end) + ', จริง ' + r.actual + '%'">
-                        <div class="done" [style.width.%]="r.actual"></div>
-                      </div>
-                    }
-                  }
-                </div>
-              </td>
-            </tr>
-          } @empty {
-            <tr><td colspan="10" class="empty muted">ยังไม่มีแผนงาน เริ่มจากเพิ่มหมวดงาน เช่น งานฐานราก งานโครงสร้าง งานหลังคา</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    @if (assigneeHint()) {
-      <p class="muted small hint">{{ assigneeHint() }}</p>
-    }
-  `,
-  styles: `
-    .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    .grow { flex: 1; }
-    .small { font-size: 0.85rem; }
-    .scroll { overflow-x: auto; border: 1px solid var(--ktt-line); border-radius: var(--ktt-radius-s); }
-    .gantt { border-collapse: collapse; min-width: 1180px; width: 100%; font-size: 0.9rem; }
-    th { position: sticky; top: 0; background: #f1f3f2; color: var(--ktt-steel); font-weight: 500; text-align: left; padding: 6px; white-space: nowrap; border-bottom: 1px solid var(--ktt-line); z-index: 1; }
-    td { padding: 1px 6px; border-bottom: 1px solid #eceeed; height: 34px; vertical-align: middle; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    input { width: 100%; height: 28px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; font: inherit; color: inherit; }
-    input:hover:not(:disabled) { border-color: var(--ktt-line); }
-    input:focus { outline: none; border-color: var(--ktt-ink-2); background: #fff; }
-    input[type='number'] { text-align: right; }
-    input:disabled { color: inherit; }
-    tr.group td { background: #f4f6f5; }
-    tr.group .name input { font-weight: 600; }
-    tr.late .c-name input { color: var(--ktt-danger); }
-    .strong { font-weight: 600; }
-    .c-no { width: 44px; font-variant-numeric: tabular-nums; }
-    .c-name { min-width: 220px; }
-    .name { display: flex; align-items: center; gap: 2px; }
-    .ms { font-size: 16px; width: 16px; height: 16px; color: var(--ktt-ink-2); }
-    .c-date { width: 128px; }
-    .c-days { width: 44px; }
-    .c-w { width: 76px; }
-    .c-p { width: 76px; }
-    .c-act { width: 40px; padding: 0; }
-    .c-tl { width: 420px; min-width: 420px; padding: 0 8px; }
-    .months { position: relative; height: 16px; }
-    .months span { position: absolute; font-size: 0.75rem; transform: translateX(2px); border-left: 1px solid #cfd5d3; padding-left: 3px; }
-    .lane { position: relative; height: 20px; }
-    .today { position: absolute; top: -8px; bottom: -8px; width: 0; border-left: 1px dashed var(--ktt-ink); }
-    .gbar { position: absolute; top: 4px; height: 12px; min-width: 3px; background: #cfe0f4; border-radius: 3px; overflow: hidden; }
-    .gbar .done { height: 100%; background: #2a78d6; }
-    .gbar.parent { top: 7px; height: 6px; background: #c9cfcd; }
-    .gbar.parent .done { background: var(--ktt-ink); }
-    .diamond { position: absolute; top: 3px; width: 12px; height: 12px; background: var(--ktt-ink); transform: translateX(-6px) rotate(45deg); }
-    .empty { text-align: center; padding: 28px; }
-    .hint { margin-top: 6px; }
-  `,
+  templateUrl: './schedule-editor.html',
+  styleUrl: './schedule-editor.scss',
 })
 export class ScheduleEditor {
   private readonly api = inject(ProjectsApi);
@@ -364,8 +197,7 @@ export class ScheduleEditor {
     const ed = new Date(`${e.slice(0, 7)}-01T00:00:00`);
     ed.setMonth(ed.getMonth() + 1);
     ed.setDate(0);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return [start, `${ed.getFullYear()}-${pad(ed.getMonth() + 1)}-${pad(ed.getDate())}`];
+    return [start, isoDate(ed)];
   });
 
   readonly months = computed(() => {
@@ -375,8 +207,7 @@ export class ScheduleEditor {
     const out: { left: number; label: string }[] = [];
     const d = new Date(`${s}T00:00:00`);
     while (true) {
-      const pad = (n: number) => String(n).padStart(2, '0');
-      const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`;
+      const iso = `${isoDate(d).slice(0, 7)}-01`;
       if (iso > e) break;
       out.push({ left: (daysBetween(s, iso) / total) * 100, label: `${MONTHS[d.getMonth()]} ${String((d.getFullYear() + 543) % 100)}` });
       d.setMonth(d.getMonth() + 1);

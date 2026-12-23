@@ -1,0 +1,69 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>เอกสารการเงิน</h1>
+      <p>ใบแจ้งหนี้ ใบวางบิล ใบเสร็จ ใบกำกับภาษี และใบลดหนี้ เลขที่ออกเมื่อกด "ออกเอกสาร" เรียงต่อเนื่องตามเดือน</p>
+    </div>
+    @if (auth.can(Perm.FINANCE_WRITE)) {
+      <div class="actions">
+        <button mat-stroked-button (click)="billingNote()"><mat-icon>summarize</mat-icon> ทำใบวางบิล</button>
+        <a mat-flat-button class="btn-primary" routerLink="/finance/docs/new"><mat-icon>add</mat-icon> ใบแจ้งหนี้</a>
+      </div>
+    }
+  </div>
+  <div class="panel">
+    <div class="filters">
+      <mat-button-toggle-group [(ngModel)]="view" (change)="page = 0; load()" aria-label="ประเภทเอกสาร" hideSingleSelectionIndicator>
+        @for (v of views; track v[0]) {
+          <mat-button-toggle [value]="v[0]">{{ v[1].label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <mat-form-field class="search" subscriptSizing="dynamic">
+        <mat-label>ค้นหาเลขที่ หรือลูกค้า</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [(ngModel)]="q" (ngModelChange)="search$.next()" />
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>สถานะ</mat-label>
+        <mat-select [(ngModel)]="status" (selectionChange)="page = 0; load()">
+          <mat-option value="">ทั้งหมด</mat-option>
+          @for (s of statuses; track s[0]) {
+            <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (view === 'invoices') {
+        <mat-checkbox [(ngModel)]="openOnly" (change)="page = 0; load()">เฉพาะค้างชำระ</mat-checkbox>
+      }
+    </div>
+    <div class="table-scroll">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th>เอกสาร</th><th>เลขที่</th><th>วันที่</th><th>ครบกำหนด</th><th>ลูกค้า</th><th>โครงการ</th><th>สถานะ</th>
+            <th class="num">ยอดรวม</th><th class="num">ยอดสุทธิ</th><th class="num">ค้างชำระ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
+              <td class="small">{{ dt[r.docType].short }}</td>
+              <td class="no"><a [routerLink]="['/finance/docs', r.id]" (click)="$event.stopPropagation()">{{ r.docNo }}</a></td>
+              <td class="small">{{ r.docDate | thDate }}</td>
+              <td class="small" [class.late]="r.overdue">{{ r.dueDate | thDate }}</td>
+              <td>{{ r.customerName }}</td>
+              <td class="small">{{ r.projectCode || '–' }}</td>
+              <td><span class="chip" [class]="ds[r.status].tone">{{ ds[r.status].label }}</span></td>
+              <td class="num">{{ r.totalAmount | money }}</td>
+              <td class="num">{{ r.netAmount | money }}</td>
+              <td class="num" [class.late]="r.overdue">{{ r.outstanding === null ? '' : (r.outstanding | money) }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="10" class="empty muted">ไม่มีเอกสาร</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <mat-paginator [length]="total()" [pageIndex]="page" [pageSize]="size" [pageSizeOptions]="[20, 50, 100]" (page)="onPage($event)" />
+  </div>
+</div>

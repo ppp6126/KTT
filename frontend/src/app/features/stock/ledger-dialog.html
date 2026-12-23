@@ -1,0 +1,23 @@
+<h2 mat-dialog-title>{{ d.code }} {{ d.name }} ({{ d.warehouseName }})</h2>
+<mat-dialog-content>
+  <table class="t">
+    <thead><tr><th>วันที่</th><th>รายการ</th><th>เอกสาร</th><th>โครงการ</th><th class="num">เข้า/ออก</th><th class="num">ต้นทุน/หน่วย</th><th class="num">คงเหลือ</th><th class="num">มูลค่าคงเหลือ</th></tr></thead>
+    <tbody>
+      @for (r of rows(); track $index) {
+        <tr>
+          <td>{{ r.date | thDate }}</td>
+          <td>{{ kind[r.kind] }}{{ r.note ? ' – ' + r.note : '' }}</td>
+          <td>{{ r.refNo }}</td>
+          <td>{{ r.projectCode || '' }}</td>
+          <td class="num" [class.out]="r.qty < 0">{{ r.qty > 0 ? '+' : '' }}{{ r.qty | qty }}</td>
+          <td class="num">{{ r.unitCost | money }}</td>
+          <td class="num">{{ r.balance | qty }}</td>
+          <td class="num">{{ r.balanceValue | money }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8">ไม่มีการเคลื่อนไหว</td></tr>
+      }
+    </tbody>
+  </table>
+</mat-dialog-content>
+<mat-dialog-actions align="end"><button mat-button mat-dialog-close>ปิด</button></mat-dialog-actions>

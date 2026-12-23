@@ -14,6 +14,7 @@ import com.ktt.common.RequestInfo;
 import com.ktt.common.Tokens;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.jboss.logging.Logger;
 
@@ -81,8 +82,7 @@ public class AuthService {
         }
         if (user.isLocked(now)) {
             audit.logAs(user.id, "user", user.id, AuditService.ACTION_LOGIN_FAILED, null, Map.of("reason", "locked"));
-            throw ApiException.locked("account_locked",
-                    "บัญชีถูกล็อกชั่วคราวเนื่องจากใส่รหัสผ่านผิดหลายครั้ง กรุณาลองใหม่ภายหลังหรือติดต่อผู้ดูแลระบบ");
+            throw accountLocked();
         }
         if (!hasher.verify(req.password(), user.passwordHash)) {
             registerFailure(user, now, "bad_password");
@@ -94,13 +94,13 @@ public class AuthService {
             throw ApiException.forbidden("account_disabled", "บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแลระบบ");
         }
 
-        user.failedLoginCount = 0;
-        user.lockedUntil = null;
         if (hasher.needsRehash(user.passwordHash)) {
             user.passwordHash = hasher.hash(req.password());
         }
 
         if (user.mfaEnabled) {
+            // ไม่รีเซ็ตตัวนับความผิดพลาดจนกว่าจะผ่าน 2FA (M2) และยกเลิก challenge เก่าที่ยังไม่ใช้ กันวนขอใหม่เพื่อเดารหัส
+            MfaChallenge.update("consumedAt = ?1 where userId = ?2 and consumedAt is null", now, user.id);
             String raw = Tokens.random(32);
             MfaChallenge c = new MfaChallenge();
             c.userId = user.id;
@@ -109,6 +109,8 @@ public class AuthService {
             c.persist();
             return new AuthOutcome(LoginResponse.mfa(raw), null, 0);
         }
+        user.failedLoginCount = 0;
+        user.lockedUntil = null;
         return completeLogin(user, "password");
     }
 
@@ -123,20 +125,33 @@ public class AuthService {
             }
             throw ApiException.unauthorized("mfa_expired", "หมดเวลายืนยันตัวตน กรุณาเข้าสู่ระบบใหม่");
         }
-        User user = User.findById(c.userId);
+        // ล็อกแถวผู้ใช้: คำขอยืนยันพร้อมกันหลาย challenge ต้องตรวจ/บันทึก time-step และตัวนับทีละคำขอ (L11, M2)
+        User user = User.findById(c.userId, LockModeType.PESSIMISTIC_WRITE);
         if (user == null || !user.active || !user.mfaEnabled) {
             c.consumedAt = now;
             throw ApiException.unauthorized("mfa_expired", "หมดเวลายืนยันตัวตน กรุณาเข้าสู่ระบบใหม่");
         }
+        if (user.isLocked(now)) {
+            c.consumedAt = now;
+            audit.logAs(user.id, "user", user.id, AuditService.ACTION_LOGIN_FAILED, null, Map.of("reason", "locked"));
+            throw accountLocked();
+        }
         if (!mfa.verifyCodeOrRecovery(user, req.code())) {
             c.attempts++;
-            audit.logAs(user.id, "user", user.id, AuditService.ACTION_LOGIN_FAILED, null, Map.of("reason", "bad_mfa_code"));
-            int left = config.mfaMaxAttempts() - c.attempts;
+            // นับรวมกับรหัสผ่านผิดต่อผู้ใช้ (ไม่ใช่ต่อ challenge) เกิน max-failed-logins → ล็อกบัญชี
+            registerFailure(user, now, "bad_mfa_code");
+            boolean locked = user.isLocked(now);
+            if (locked) {
+                c.consumedAt = now;
+            }
+            int left = locked ? 0 : config.mfaMaxAttempts() - c.attempts;
             throw new ApiException(401, "invalid_mfa_code",
                     left > 0 ? "รหัสไม่ถูกต้อง (เหลืออีก " + left + " ครั้ง)" : "รหัสไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่",
                     Map.of("attemptsLeft", Math.max(left, 0)));
         }
         c.consumedAt = now;
+        user.failedLoginCount = 0;
+        user.lockedUntil = null;
         return completeLogin(user, "password+mfa");
     }
 
@@ -162,6 +177,11 @@ public class AuthService {
             audit.logAs(user.id, "user", user.id, AuditService.ACTION_LOCKED, null,
                     Map.of("until", user.lockedUntil.toString()));
         }
+    }
+
+    private static ApiException accountLocked() {
+        return ApiException.locked("account_locked",
+                "บัญชีถูกล็อกชั่วคราวเนื่องจากใส่รหัสผ่านผิดหลายครั้ง กรุณาลองใหม่ภายหลังหรือติดต่อผู้ดูแลระบบ");
     }
 
     private static ApiException invalidCredentials() {

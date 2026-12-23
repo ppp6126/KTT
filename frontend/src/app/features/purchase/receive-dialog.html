@@ -1,0 +1,38 @@
+<h2 mat-dialog-title>รับของตาม {{ po.docNo }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <p class="muted">{{ po.warehouseName ? 'รับเข้าคลัง ' + po.warehouseName : 'ส่งตรงหน้างาน ' + (po.projectCode ?? '') + ' (ตัดเป็นต้นทุนโครงการทันที)' }}</p>
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>วันที่รับ</mat-label>
+      <input matInput type="date" [(ngModel)]="date" [max]="today" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เลขที่ใบส่งของ</mat-label>
+      <input matInput [(ngModel)]="deliveryNo" />
+    </mat-form-field>
+  </div>
+  <table class="t">
+    <thead><tr><th>รายการ</th><th class="num">สั่ง</th><th class="num">รับแล้ว</th><th class="num">รับครั้งนี้</th></tr></thead>
+    <tbody>
+      @for (it of lines; track it.id) {
+        <tr>
+          <td>{{ it.description }}</td>
+          <td class="num">{{ it.quantity | qty }} {{ it.unit }}</td>
+          <td class="num">{{ it.receivedQty | qty }}</td>
+          <td class="num"><input type="number" min="0" [max]="it.remainingQty!" step="any" [(ngModel)]="qty[it.id!]" [attr.aria-label]="'รับ ' + it.description" /></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <mat-form-field class="full">
+    <mat-label>หมายเหตุ (เช่น ของชำรุด ขาดส่ง)</mat-label>
+    <input matInput [(ngModel)]="notes" />
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy()">บันทึกรับของ</button>
+</mat-dialog-actions>

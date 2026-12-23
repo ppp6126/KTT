@@ -1,0 +1,4 @@
+.content { width: min(520px, 90vw); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.span { grid-column: 1 / -1; }
+.err { color: var(--ktt-danger); }

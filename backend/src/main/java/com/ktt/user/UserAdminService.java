@@ -6,6 +6,7 @@ import com.ktt.auth.PasswordHasher;
 import com.ktt.auth.PasswordPolicy;
 import com.ktt.auth.Role;
 import com.ktt.auth.SessionService;
+import com.ktt.auth.TokenService;
 import com.ktt.auth.User;
 import com.ktt.common.ApiException;
 import com.ktt.common.PageResult;
@@ -25,8 +26,11 @@ import jakarta.transaction.Transactional;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import static com.ktt.common.UserNames.blankToNull;
 
 @ApplicationScoped
 public class UserAdminService {
@@ -47,6 +51,9 @@ public class UserAdminService {
 
     @Inject
     CurrentUser currentUser;
+
+    @Inject
+    TokenService tokens;
 
     @Transactional
     public PageResult<UserRow> list(String q, UUID roleId, Boolean active, int page, int size) {
@@ -82,6 +89,9 @@ public class UserAdminService {
             throw ApiException.conflict("email_taken", "อีเมลนี้มีผู้ใช้แล้ว");
         }
         Role role = requireRole(req.roleId());
+        User actor = actor();
+        requireOwnerFor(actor, Role.OWNER.equals(role.code));
+        requireAssignable(actor, role);
         String temp = blankToNull(req.temporaryPassword());
         if (temp == null) {
             temp = randomTempPassword();
@@ -114,6 +124,11 @@ public class UserAdminService {
         if (u.id.equals(currentUser.id()) && (roleChanged || deactivated)) {
             throw ApiException.badRequest("cannot_modify_self", "ไม่สามารถเปลี่ยนบทบาทหรือปิดบัญชีของตัวเองได้");
         }
+        User actor = actor();
+        requireOwnerFor(actor, Role.OWNER.equals(u.role.code) || Role.OWNER.equals(newRole.code));
+        if (roleChanged) {
+            requireAssignable(actor, newRole);
+        }
         if (Role.OWNER.equals(u.role.code) && u.active && (roleChanged || deactivated) && User.countActiveOwners() <= 1) {
             throw ApiException.badRequest("last_owner", "ต้องมีผู้ใช้บทบาทเจ้าของ/ผู้บริหารที่ใช้งานอยู่อย่างน้อย 1 คน");
         }
@@ -136,6 +151,9 @@ public class UserAdminService {
     @Transactional
     public String resetPassword(UUID id, String temporaryPassword) {
         User u = require(id);
+        User actor = actor();
+        requireOwnerFor(actor, Role.OWNER.equals(u.role.code));
+        requireCanTakeOver(actor, u);
         String temp = blankToNull(temporaryPassword);
         if (temp == null) {
             temp = randomTempPassword();
@@ -155,6 +173,9 @@ public class UserAdminService {
     @Transactional
     public void resetMfa(UUID id) {
         User u = require(id);
+        User actor = actor();
+        requireOwnerFor(actor, Role.OWNER.equals(u.role.code));
+        requireCanTakeOver(actor, u);
         mfa.clear(u);
         sessions.revokeAll(u.id, SessionService.REVOKE_BY_ADMIN, null);
         audit.log("user", u.id, AuditService.ACTION_MFA_DISABLED, null, Map.of("via", "admin"));
@@ -163,6 +184,7 @@ public class UserAdminService {
     @Transactional
     public void unlock(UUID id) {
         User u = require(id);
+        requireOwnerFor(actor(), Role.OWNER.equals(u.role.code));
         u.lockedUntil = null;
         u.failedLoginCount = 0;
         audit.log("user", u.id, AuditService.ACTION_UPDATE, null, Map.of("unlocked", true));
@@ -171,6 +193,7 @@ public class UserAdminService {
     @Transactional
     public void revokeSessions(UUID id) {
         User u = require(id);
+        requireOwnerFor(actor(), Role.OWNER.equals(u.role.code));
         int n = sessions.revokeAll(u.id, SessionService.REVOKE_BY_ADMIN, null);
         audit.log("user", u.id, AuditService.ACTION_SESSION_REVOKED, null, Map.of("count", n, "via", "admin"));
     }
@@ -181,6 +204,7 @@ public class UserAdminService {
         if (u.id.equals(currentUser.id())) {
             throw ApiException.badRequest("cannot_modify_self", "ไม่สามารถลบบัญชีของตัวเองได้");
         }
+        requireOwnerFor(actor(), Role.OWNER.equals(u.role.code));
         if (Role.OWNER.equals(u.role.code) && u.active && User.countActiveOwners() <= 1) {
             throw ApiException.badRequest("last_owner", "ต้องมีผู้ใช้บทบาทเจ้าของ/ผู้บริหารที่ใช้งานอยู่อย่างน้อย 1 คน");
         }
@@ -189,6 +213,45 @@ public class UserAdminService {
         u.active = false;
         u.softDelete();
         audit.log("user", u.id, AuditService.ACTION_DELETE, before, null);
+    }
+
+    // ---------------------------------------------------------------- กันยกระดับสิทธิ์ (H1)
+
+    /** ผู้กระทำ (อ่านบทบาทปัจจุบันจากฐานข้อมูล ไม่ใช้สิทธิ์ใน token ที่อาจค้างอยู่ได้ถึง 15 นาที) */
+    private User actor() {
+        User a = currentUser.id() == null ? null : User.findById(currentUser.id());
+        if (a == null) {
+            throw ApiException.unauthorized("unauthorized", "กรุณาเข้าสู่ระบบ");
+        }
+        return a;
+    }
+
+    /** งานที่เกี่ยวกับผู้ใช้บทบาท owner (สร้าง/เปลี่ยนเป็น owner หรือจัดการบัญชี owner) ต้องทำโดย owner เท่านั้น */
+    private static void requireOwnerFor(User actor, boolean ownerInvolved) {
+        if (ownerInvolved && !Role.OWNER.equals(actor.role.code)) {
+            throw ApiException.forbidden("owner_only", "เฉพาะเจ้าของ/ผู้บริหารเท่านั้นที่จัดการผู้ใช้บทบาทเจ้าของ/ผู้บริหารได้");
+        }
+    }
+
+    /** มอบบทบาทให้ผู้อื่นได้เฉพาะเมื่อสิทธิ์ทุกข้อของบทบาทนั้นอยู่ในสิทธิ์ของผู้กระทำ (owner มีทุกสิทธิ์) */
+    /**
+     * รีเซ็ตรหัสผ่าน/2FA ของผู้อื่นเท่ากับเข้าบัญชีนั้นได้ จึงทำได้เฉพาะเมื่อบทบาทของเป้าหมายไม่มีสิทธิ์อ่อนไหวที่ผู้กระทำไม่มี
+     * (กัน admin รีเซ็ตบัญชี PM/บัญชีแล้วใช้สิทธิ์เห็นต้นทุนหรืออนุมัติเงินแทน)
+     */
+    private void requireCanTakeOver(User actor, User target) {
+        List<String> missing = RoleRules.missingProtected(tokens.effectivePermissions(actor), target.role.permissionCodes());
+        if (!missing.isEmpty()) {
+            throw new ApiException(403, "permission_escalation",
+                    "รีเซ็ตบัญชีนี้ไม่ได้ เพราะบทบาทของผู้ใช้มีสิทธิ์ที่คุณไม่มี: " + String.join(", ", missing), Map.of("missing", missing));
+        }
+    }
+
+    private void requireAssignable(User actor, Role role) {
+        List<String> missing = RoleRules.missingProtected(tokens.effectivePermissions(actor), role.permissionCodes());
+        if (!missing.isEmpty()) {
+            throw new ApiException(403, "permission_escalation",
+                    "มอบบทบาทนี้ไม่ได้ เพราะมีสิทธิ์ที่คุณไม่มี: " + String.join(", ", missing), Map.of("missing", missing));
+        }
     }
 
     static UserRow toRow(User u) {
@@ -233,9 +296,5 @@ public class UserAdminService {
         sb.setCharAt(rnd.nextInt(6), (char) ('2' + rnd.nextInt(8)));
         sb.setCharAt(6 + rnd.nextInt(6), (char) ('a' + rnd.nextInt(26)));
         return sb.toString();
-    }
-
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }

@@ -35,6 +35,21 @@ export function round2(n: number): number {
   return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100;
 }
 
+/** ร้อยละของฐาน ปัด 2 ตำแหน่ง เช่น VAT, หัก ณ ที่จ่าย, เงินประกันผลงาน */
+export function percentOf(base: number, pct: number): number {
+  return round2((base * pct) / 100);
+}
+
+/** ยอดรายการ = จำนวน × ราคาต่อหน่วย (ค่าจากช่องกรอกที่ไม่ใช่ตัวเลขนับเป็น 0) */
+export function lineAmount(quantity: unknown, unitPrice: unknown): number {
+  return round2((Number(quantity) || 0) * (Number(unitPrice) || 0));
+}
+
+/** รวมค่าของทุกรายการแล้วปัด 2 ตำแหน่ง */
+export function sumOf<T>(items: readonly T[], value: (item: T) => number): number {
+  return round2(items.reduce((s, it) => s + value(it), 0));
+}
+
 export function num(v: unknown): number {
   if (v === null || v === undefined || v === '') return 0;
   const n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, ''));

@@ -35,18 +35,7 @@ import { CustomerRow, CustomersApi } from './customers.api';
     CanDirective,
   ],
   templateUrl: './customer-list.page.html',
-  styles: `
-    .filters {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 16px 16px 0;
-
-      mat-form-field { width: 200px; }
-      .search { flex: 1; min-width: 240px; }
-    }
-    .name { font-weight: 500; }
-  `,
+  styleUrl: './customer-list.page.scss',
 })
 export class CustomerListPage implements OnInit {
   private readonly api = inject(CustomersApi);

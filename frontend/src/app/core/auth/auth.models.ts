@@ -96,6 +96,7 @@ export const Perm = {
   SUBCONTRACT_WRITE: 'subcontract.write',
   LABOR_READ: 'labor.read',
   LABOR_WRITE: 'labor.write',
+  LABOR_PAY: 'labor.pay',
   AP_READ: 'ap.read',
   AP_WRITE: 'ap.write',
   AP_APPROVE: 'ap.approve',

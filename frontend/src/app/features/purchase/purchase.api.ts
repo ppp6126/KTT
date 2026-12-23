@@ -2,10 +2,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
-type Tone = '' | 'ok' | 'warn' | 'danger';
-
-export const PR_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const PR_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   submitted: { label: 'รออนุมัติ', tone: 'warn' },
   approved: { label: 'อนุมัติ รอสั่งซื้อ', tone: 'warn' },
@@ -14,7 +14,7 @@ export const PR_STATUS: Record<string, { label: string; tone: Tone }> = {
   cancelled: { label: 'ยกเลิก', tone: '' },
 };
 
-export const PO_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const PO_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   pending_approval: { label: 'รออนุมัติ', tone: 'warn' },
   approved: { label: 'อนุมัติ รอรับของ', tone: 'warn' },
@@ -294,15 +294,12 @@ export class PurchaseApi {
 
   // ---- suppliers
   suppliers(f: { q?: string; kind?: string; page: number; size: number }): Observable<PageResult<SupplierRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    if (f.q) params = params.set('q', f.q);
-    if (f.kind) params = params.set('kind', f.kind);
+    const params = queryParams({ page: f.page, size: f.size, q: f.q, kind: f.kind });
     return this.http.get<PageResult<SupplierRow>>('/api/suppliers', { params });
   }
 
   supplierOptions(kind?: string): Observable<SupplierOption[]> {
-    let params = new HttpParams();
-    if (kind) params = params.set('kind', kind);
+    const params = queryParams({ kind });
     return this.http.get<SupplierOption[]>('/api/suppliers/options', { params });
   }
 
@@ -329,10 +326,7 @@ export class PurchaseApi {
 
   // ---- PR
   prs(f: { status?: string; projectId?: string; q?: string; page: number; size: number }): Observable<PageResult<PrRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    if (f.status) params = params.set('status', f.status);
-    if (f.projectId) params = params.set('projectId', f.projectId);
-    if (f.q) params = params.set('q', f.q);
+    const params = queryParams({ page: f.page, size: f.size, status: f.status, projectId: f.projectId, q: f.q });
     return this.http.get<PageResult<PrRow>>('/api/purchase-requests', { params });
   }
 
@@ -364,8 +358,7 @@ export class PurchaseApi {
 
   // ---- PO
   pos(f: { status?: string; supplierId?: string; projectId?: string; q?: string; page: number; size: number }): Observable<PageResult<PoRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    for (const k of ['status', 'supplierId', 'projectId', 'q'] as const) if (f[k]) params = params.set(k, f[k]!);
+    const params = queryParams({ page: f.page, size: f.size, status: f.status, supplierId: f.supplierId, projectId: f.projectId, q: f.q });
     return this.http.get<PageResult<PoRow>>('/api/purchase-orders', { params });
   }
 

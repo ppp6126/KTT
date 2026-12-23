@@ -1,0 +1,10 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: min(440px, 80vw);
+}
+.err {
+  color: var(--ktt-danger);
+  margin: 0 0 8px;
+}

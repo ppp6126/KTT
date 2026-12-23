@@ -94,9 +94,9 @@ public class BackupService {
     String backupDir;
 
     public void requireManage() {
-        if (!currentUser.can(Perm.BACKUP_MANAGE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์สำรองข้อมูล");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์สำรองข้อมูล", Perm.BACKUP_MANAGE);
+        // ไฟล์สำรองมีต้นทุน ค่าแรง และข้อมูลทุกโครงการ จึงต้องเห็นต้นทุนด้วย (M5)
+        currentUser.requireAny("การสำรองข้อมูลต้องมีสิทธิ์เห็นต้นทุน (cost.view) ด้วย เพราะไฟล์มีข้อมูลต้นทุนทั้งระบบ", Perm.COST_VIEW);
     }
 
     // ================================================================= runs
@@ -288,7 +288,9 @@ public class BackupService {
                             // เขียนพร้อม offset ไม่ขึ้นกับเขตเวลาของเครื่อง
                             v = rs.getObject(i, java.time.OffsetDateTime.class);
                         }
-                        vals.add(v == null ? null : v instanceof java.sql.Array a ? CsvWriter.array(a.getArray()) : v.toString());
+                        // ช่องข้อความกันสูตร Excel (L6); ตัวเลข/วันที่/uuid เขียนตามจริง
+                        vals.add(v == null ? null : v instanceof String str ? CsvWriter.text(str)
+                                : v instanceof java.sql.Array a ? CsvWriter.array(a.getArray()) : v.toString());
                     }
                     w.write(CsvWriter.line(vals));
                     n++;

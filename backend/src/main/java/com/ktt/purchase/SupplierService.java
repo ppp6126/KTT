@@ -6,6 +6,7 @@ import com.ktt.common.PageResult;
 import com.ktt.common.SqlValues;
 import com.ktt.common.ThaiTaxId;
 import com.ktt.common.UserNames;
+import com.ktt.notification.NotificationService;
 import com.ktt.purchase.PurchaseDtos.EvaluationDto;
 import com.ktt.purchase.PurchaseDtos.EvaluationRequest;
 import com.ktt.purchase.PurchaseDtos.SupplierDto;
@@ -26,8 +27,10 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /** ทะเบียนผู้ขาย/ผู้รับเหมาช่วง และการประเมินผู้ขาย (คุณภาพ ตรงเวลา ราคา บริการ คะแนน 1–5) */
@@ -42,6 +45,9 @@ public class SupplierService {
 
     @Inject
     EntityManager em;
+
+    @Inject
+    NotificationService notifications;
 
     @Transactional
     public PageResult<SupplierRow> list(String q, String kind, Boolean active, int page, int size) {
@@ -100,6 +106,9 @@ public class SupplierService {
         if (Supplier.count("lower(code) = ?1 and id <> ?2", code.toLowerCase(), s.id == null ? new UUID(0, 0) : s.id) > 0) {
             throw ApiException.conflict("duplicate_code", "รหัสผู้ขายซ้ำ");
         }
+        Map<String, Object> before = s.id == null ? null : auditView(s);
+        String oldBankName = s.bankName;
+        String oldBankAccount = s.bankAccount;
         s.code = code;
         s.name = req.name().trim();
         s.kind = req.kind();
@@ -121,8 +130,20 @@ public class SupplierService {
             s.createdBy = currentUser.id();
             s.persist();
         }
-        audit.log("supplier", s.id, id == null ? AuditService.ACTION_CREATE : AuditService.ACTION_UPDATE, null,
-                Map.of("code", s.code, "name", s.name));
+        if (before == null) {
+            audit.log("supplier", s.id, AuditService.ACTION_CREATE, null, auditView(s));
+        } else {
+            // บันทึกค่าก่อน/หลังของทุกฟิลด์ที่เปลี่ยน โดยเฉพาะบัญชีธนาคาร (M7)
+            var d = audit.diff(before, auditView(s));
+            audit.log("supplier", s.id, AuditService.ACTION_UPDATE, d[0], d[1]);
+            if (!Objects.equals(oldBankName, s.bankName) || !Objects.equals(oldBankAccount, s.bankAccount)) {
+                notifications.notifyAll(notifications.usersWithPermission(Perm.AP_APPROVE), "supplier_bank_changed",
+                        "บัญชีธนาคารผู้ขายถูกเปลี่ยน: " + s.name,
+                        "จาก " + bankText(oldBankName, oldBankAccount) + " เป็น " + bankText(s.bankName, s.bankAccount)
+                                + " (ตรวจสอบก่อนอนุมัติจ่าย)",
+                        "/suppliers", "supplier", s.id);
+            }
+        }
         return toDto(s);
     }
 
@@ -144,9 +165,7 @@ public class SupplierService {
 
     @Transactional
     public SupplierDto evaluate(UUID id, EvaluationRequest req) {
-        if (!currentUser.can(Perm.PURCHASE_WRITE) && !currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ประเมินผู้ขาย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ประเมินผู้ขาย", Perm.PURCHASE_WRITE, Perm.PROJECT_WRITE);
         Supplier s = require(id);
         em.createNativeQuery("""
                         insert into supplier_evaluations (supplier_id, project_id, eval_date, quality, delivery, price, service, comment, created_by)
@@ -160,6 +179,33 @@ public class SupplierService {
     }
 
     // ================================================================= internals
+
+    private static String bankText(String bank, String account) {
+        String t = ((bank == null ? "" : bank + " ") + (account == null ? "" : account)).trim();
+        return t.isEmpty() ? "(ไม่มี)" : t;
+    }
+
+    /** ข้อมูลที่บันทึกใน audit ของผู้ขาย (ใช้ diff ตอนแก้ไข) */
+    private static Map<String, Object> auditView(Supplier s) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("code", s.code);
+        m.put("name", s.name);
+        m.put("kind", s.kind);
+        m.put("personType", s.personType);
+        m.put("taxId", s.taxId);
+        m.put("branchNo", s.branchNo);
+        m.put("address", s.address);
+        m.put("phone", s.phone);
+        m.put("email", s.email);
+        m.put("contactName", s.contactName);
+        m.put("category", s.category);
+        m.put("creditDays", s.creditDays);
+        m.put("vatRegistered", s.vatRegistered);
+        m.put("bankName", s.bankName);
+        m.put("bankAccount", s.bankAccount);
+        m.put("active", s.active);
+        return m;
+    }
 
     Supplier require(UUID id) {
         Supplier s = id == null ? null : Supplier.findById(id);
@@ -226,21 +272,14 @@ public class SupplierService {
     }
 
     private void requireRead() {
-        if (!currentUser.can(Perm.PURCHASE_READ) && !currentUser.can(Perm.AP_READ) && !currentUser.can(Perm.SUBCONTRACT_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูผู้ขาย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูผู้ขาย", Perm.PURCHASE_READ, Perm.AP_READ, Perm.SUBCONTRACT_READ);
     }
 
     private void requireAny() {
-        if (!currentUser.can(Perm.PURCHASE_READ) && !currentUser.can(Perm.PURCHASE_REQUEST) && !currentUser.can(Perm.AP_READ)
-                && !currentUser.can(Perm.SUBCONTRACT_READ) && !currentUser.can(Perm.LABOR_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูผู้ขาย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูผู้ขาย", Perm.PURCHASE_READ, Perm.PURCHASE_REQUEST, Perm.AP_READ, Perm.SUBCONTRACT_READ, Perm.LABOR_READ);
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.PURCHASE_WRITE) && !currentUser.can(Perm.AP_WRITE) && !currentUser.can(Perm.SUBCONTRACT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขผู้ขาย");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขผู้ขาย", Perm.PURCHASE_WRITE, Perm.AP_WRITE, Perm.SUBCONTRACT_WRITE);
     }
 }

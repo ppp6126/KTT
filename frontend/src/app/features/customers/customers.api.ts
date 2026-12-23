@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
+import { queryParams } from '../../core/api/query-params';
 
 export type CustomerType = 'person' | 'company';
 export type CustomerSource = 'facebook' | 'referral' | 'google' | 'other';
@@ -74,11 +75,7 @@ export class CustomersApi {
   private readonly http = inject(HttpClient);
 
   list(q: CustomerQuery): Observable<PageResult<CustomerRow>> {
-    let params = new HttpParams().set('page', q.page).set('size', q.size);
-    for (const key of ['q', 'type', 'source', 'sort', 'dir'] as const) {
-      const v = q[key];
-      if (v) params = params.set(key, v);
-    }
+    const params = queryParams({ page: q.page, size: q.size, q: q.q, type: q.type, source: q.source, sort: q.sort, dir: q.dir });
     return this.http.get<PageResult<CustomerRow>>('/api/customers', { params });
   }
 

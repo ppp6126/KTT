@@ -1,0 +1,60 @@
+<h2 mat-dialog-title>บันทึกความพึงพอใจลูกค้า</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  @if (data?.label) {
+    <p class="muted">{{ data!.label }}</p>
+  } @else {
+    <mat-form-field class="full">
+      <mat-label>โครงการ</mat-label>
+      <mat-select [(ngModel)]="m.projectId">
+        <mat-option [value]="null">– ไม่ระบุโครงการ –</mat-option>
+        @for (p of projects(); track p.id) {
+          <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (!m.projectId) {
+      <div class="picker"><app-customer-picker [(customerId)]="m.customerId" [required]="true" /></div>
+    }
+  }
+  <div class="three">
+    <mat-form-field><mat-label>วันที่สอบถาม</mat-label><input matInput type="date" [(ngModel)]="m.surveyDate" [max]="today" /></mat-form-field>
+    <mat-form-field>
+      <mat-label>วิธีสอบถาม</mat-label>
+      <mat-select [(ngModel)]="m.method">
+        @for (x of methods; track x[0]) {
+          <mat-option [value]="x[0]">{{ x[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field><mat-label>ผู้ตอบ</mat-label><input matInput [(ngModel)]="m.respondent" /></mat-form-field>
+  </div>
+  <fieldset>
+    <legend>คะแนน 1 (ไม่พอใจมาก) ถึง 5 (พอใจมาก)</legend>
+    @for (q of questions; track q.key) {
+      <div class="row">
+        <span class="lbl">{{ q.label }}{{ q.key === 'overall' ? ' *' : '' }}</span>
+        <div class="stars" role="radiogroup" [attr.aria-label]="q.label">
+          @for (n of [1, 2, 3, 4, 5]; track n) {
+            <button type="button" role="radio" [attr.aria-checked]="m[q.key] === n" [class.on]="m[q.key] !== null && n <= m[q.key]!" (click)="m[q.key] = n">{{ n }}</button>
+          }
+        </div>
+      </div>
+    }
+    <div class="row">
+      <span class="lbl">จะแนะนำต่อหรือไม่</span>
+      <mat-button-toggle-group [(ngModel)]="m.recommend" hideSingleSelectionIndicator aria-label="แนะนำต่อ">
+        <mat-button-toggle [value]="true">แนะนำ</mat-button-toggle>
+        <mat-button-toggle [value]="false">ไม่แนะนำ</mat-button-toggle>
+        <mat-button-toggle [value]="null">ไม่ตอบ</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </fieldset>
+  <mat-form-field class="full"><mat-label>ความเห็นลูกค้า</mat-label><textarea matInput rows="3" [(ngModel)]="m.comment"></textarea></mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !m.overall || (!m.projectId && !m.customerId && !m.ticketId)">บันทึก</button>
+</mat-dialog-actions>

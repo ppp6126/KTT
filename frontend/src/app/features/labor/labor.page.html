@@ -1,0 +1,153 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>ค่าแรง</h1>
+      <p>บันทึกวันทำงานรายวันต่อโครงการ คิดค่าแรงเป็นต้นทุนโครงการ แล้วสรุปจ่ายเป็นงวด</p>
+    </div>
+  </div>
+  <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+    <mat-tab label="ลงเวลาทำงาน">
+      <div class="panel tab">
+        <div class="filters">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>โครงการ</mat-label>
+            <mat-select [(ngModel)]="projectId" (selectionChange)="loadSheet()">
+              @for (p of projects(); track p.id) {
+                <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button mat-icon-button (click)="shift(-7)" aria-label="สัปดาห์ก่อน"><mat-icon>chevron_left</mat-icon></button>
+          <span>{{ from | thDate }} – {{ days[6] | thDate }}</span>
+          <button mat-icon-button (click)="shift(7)" [disabled]="days[6] >= today" aria-label="สัปดาห์ถัดไป"><mat-icon>chevron_right</mat-icon></button>
+          <span class="grow"></span>
+          <span class="small">รวม {{ sheetDays() | qty }} แรง · {{ sheetWage() | money }} บาท</span>
+          @if (canWrite) {
+            <button mat-flat-button class="btn-primary" (click)="saveSheet()" [disabled]="!dirty() || busy()"><mat-icon>save</mat-icon> บันทึก</button>
+          }
+        </div>
+        @if (projectId) {
+          <div class="table-scroll">
+            <table class="sheet">
+              <thead>
+                <tr>
+                  <th>แรงงาน</th>
+                  @for (d of days; track d) {
+                    <th class="day" [class.weekend]="isWeekend(d)">{{ dow(d) }}<br /><span class="muted">{{ short(d) }}</span></th>
+                  }
+                  <th class="num">แรง</th>
+                  <th class="num">ค่าแรง</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (w of sheetWorkers(); track w.id) {
+                  <tr>
+                    <td>
+                      <div>{{ w.name }}{{ w.nickname ? ' (' + w.nickname + ')' : '' }}</div>
+                      <div class="muted small">{{ w.trade }} · {{ w.dailyWage | money }}/วัน</div>
+                    </td>
+                    @for (d of days; track d) {
+                      @let c = cell(w.id, d);
+                      <td class="day" [class.weekend]="isWeekend(d)" [class.locked]="c.locked">
+                        <select [(ngModel)]="c.days" (ngModelChange)="mark(c)" [disabled]="!canWrite || c.locked || d > today" [attr.aria-label]="w.name + ' ' + d">
+                          <option [ngValue]="null">–</option>
+                          <option [ngValue]="0.5">½</option>
+                          <option [ngValue]="1">1</option>
+                          <option [ngValue]="1.5">1½</option>
+                        </select>
+                        <input type="number" min="0" max="12" step="0.5" placeholder="OT" [(ngModel)]="c.ot" (ngModelChange)="mark(c)" [disabled]="!canWrite || c.locked || d > today" [attr.aria-label]="'OT ' + w.name + ' ' + d" />
+                      </td>
+                    }
+                    <td class="num">{{ rowDays(w.id) | qty }}</td>
+                    <td class="num">{{ rowWage(w) | money }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="10" class="empty muted">ยังไม่มีแรงงานในระบบ เพิ่มที่แท็บ "แรงงาน"</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="hint muted small">ช่องสีเทาคือวันที่ทำจ่ายค่าแรงไปแล้ว แก้ไขไม่ได้ · ช่องล่างคือชั่วโมง OT</p>
+        } @else {
+          <p class="empty muted">เลือกโครงการเพื่อลงเวลา</p>
+        }
+      </div>
+    </mat-tab>
+
+    <mat-tab label="สรุปจ่ายค่าแรง">
+      <div class="panel tab">
+        @if (canWrite) {
+          <div class="filters"><button mat-flat-button class="btn-primary" (click)="newWage()"><mat-icon>add</mat-icon> สรุปค่าแรงงวดใหม่</button></div>
+        }
+        <div class="table-scroll">
+          <table class="grid">
+            <thead><tr><th>เลขที่</th><th>งวด</th><th>โครงการ</th><th class="num">คน</th><th class="num">ยอดจ่าย</th><th>สถานะ</th><th>วันที่จ่าย</th><th></th></tr></thead>
+            <tbody>
+              @for (p of payments(); track p.id) {
+                <tr>
+                  <td class="no">{{ p.docNo }}</td>
+                  <td class="small">{{ p.periodFrom | thDate }} – {{ p.periodTo | thDate }}</td>
+                  <td class="small">{{ p.projectCode || 'ทุกโครงการ' }}</td>
+                  <td class="num">{{ p.lines.length }}</td>
+                  <td class="num">{{ p.total | money }}</td>
+                  <td><span class="chip" [class]="p.status === 'paid' ? 'ok' : p.status === 'void' ? 'danger' : 'warn'">{{ p.status === 'paid' ? 'จ่ายแล้ว' : p.status === 'void' ? 'ยกเลิก' : 'รอจ่าย' }}</span></td>
+                  <td class="small">{{ p.paidDate | thDate }}</td>
+                  <td class="nowrap">
+                    <button mat-button (click)="expanded.set(expanded() === p.id ? null : p.id)">{{ expanded() === p.id ? 'ซ่อน' : 'รายชื่อ' }}</button>
+                    @if (canPay && p.status === 'draft') {
+                      <button mat-button (click)="pay(p)">จ่ายแล้ว</button>
+                    }
+                    @if (canWrite && p.status === 'draft') {
+                      <button mat-button (click)="voidWage(p)">ยกเลิก</button>
+                    }
+                  </td>
+                </tr>
+                @if (expanded() === p.id) {
+                  <tr class="sub">
+                    <td colspan="8">
+                      @for (l of p.lines; track l.workerId) {
+                        <div class="line"><span>{{ l.workerName }} <span class="muted">{{ l.trade }}</span></span><span>{{ l.days | qty }} วัน{{ l.otHours ? ' + OT ' + l.otHours + ' ชม.' : '' }}</span><b>{{ l.amount | money }}</b></div>
+                      }
+                    </td>
+                  </tr>
+                }
+              } @empty {
+                <tr><td colspan="8" class="empty muted">ยังไม่มีใบสรุปค่าแรง</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </mat-tab>
+
+    <mat-tab label="แรงงาน">
+      <div class="panel tab">
+        <div class="filters">
+          <mat-checkbox [(ngModel)]="showInactive">แสดงคนที่ออกแล้ว</mat-checkbox>
+          <span class="grow"></span>
+          @if (canWrite) {
+            <button mat-stroked-button (click)="editWorker(null)"><mat-icon>person_add</mat-icon> เพิ่มแรงงาน</button>
+          }
+        </div>
+        <div class="table-scroll">
+          <table class="grid">
+            <thead><tr><th>ชื่อ</th><th>ตำแหน่ง</th><th class="num">ค่าแรง/วัน</th><th class="num">OT/ชม.</th><th>โทร</th><th>สังกัด</th><th>สถานะ</th></tr></thead>
+            <tbody>
+              @for (w of shownWorkers(); track w.id) {
+                <tr class="clickable" (click)="canWrite && editWorker(w)">
+                  <td>{{ w.name }}{{ w.nickname ? ' (' + w.nickname + ')' : '' }}</td>
+                  <td class="small">{{ w.trade }}</td>
+                  <td class="num">{{ w.dailyWage | money }}</td>
+                  <td class="num">{{ w.otRate | money }}</td>
+                  <td class="small">{{ w.phone }}</td>
+                  <td class="small">{{ w.supplierName || 'บริษัท' }}</td>
+                  <td class="small">{{ w.active ? 'ทำงาน' : 'ออกแล้ว' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

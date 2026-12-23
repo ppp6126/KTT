@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { SessionInfo } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe, describeUserAgent } from '../../core/util/format';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { PASSWORD_HINT, passwordPolicy, passwordsMatch } from '../../shared/password-validators';
 import { MfaSetupFlow } from '../auth/mfa-setup-flow';
@@ -123,16 +123,13 @@ export class AccountPage implements OnInit {
   }
 
   revoke(s: SessionInfo): void {
-    confirmAction(this.dialog, {
+    confirmThen(this.dialog, {
       title: 'ออกจากระบบอุปกรณ์นี้',
       message: `${describeUserAgent(s.userAgent)} จะต้องเข้าสู่ระบบใหม่`,
       confirmText: 'ออกจากระบบอุปกรณ์',
-    }).subscribe((ok) => {
-      if (!ok) return;
-      this.auth.revokeSession(s.id).subscribe({
-        next: () => this.loadSessions(),
-        error: (e) => this.notify.error(e),
-      });
+    }, () => this.auth.revokeSession(s.id)).subscribe({
+      next: () => this.loadSessions(),
+      error: (e) => this.notify.error(e),
     });
   }
 

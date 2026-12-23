@@ -1,0 +1,27 @@
+<button
+  mat-icon-button
+  [matMenuTriggerFor]="menu"
+  (menuOpened)="loadList()"
+  [attr.aria-label]="'การแจ้งเตือน ' + unread() + ' รายการที่ยังไม่อ่าน'"
+>
+  <mat-icon [matBadge]="unread() || null" matBadgeSize="small" matBadgeColor="warn" aria-hidden="false">notifications</mat-icon>
+</button>
+<mat-menu #menu="matMenu" xPosition="before" class="notif-menu">
+  <div class="head" (click)="$event.stopPropagation()">
+    <b>การแจ้งเตือน</b>
+    @if (unread()) {
+      <button mat-button (click)="readAll()">อ่านทั้งหมด</button>
+    }
+  </div>
+  @for (n of items(); track n.id) {
+    <button mat-menu-item class="item" [class.unread]="!n.readAt" (click)="open(n)">
+      <div class="t">{{ n.title }}</div>
+      @if (n.body) {
+        <div class="b">{{ n.body }}</div>
+      }
+      <div class="d">{{ n.createdAt | thDate: true }}</div>
+    </button>
+  } @empty {
+    <div class="empty">ไม่มีการแจ้งเตือน</div>
+  }
+</mat-menu>

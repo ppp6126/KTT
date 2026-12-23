@@ -13,7 +13,7 @@ import { errorCode, fieldErrors } from '../../core/api/api-error';
 import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { SOURCE_LABEL, ThDatePipe } from '../../core/util/format';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { Customer, CustomerInput, CustomerSource, CustomerType, CustomersApi, isValidThaiTaxId } from './customers.api';
 
@@ -170,20 +170,17 @@ export class CustomerFormPage implements OnInit {
   remove(): void {
     const c = this.customer();
     if (!c) return;
-    confirmAction(this.dialog, {
+    confirmThen(this.dialog, {
       title: 'ลบลูกค้า',
       message: `ลบ "${c.name}" ออกจากทะเบียน ลบได้เฉพาะลูกค้าที่ยังไม่มีลีดหรืองาน`,
       confirmText: 'ลบลูกค้า',
       danger: true,
-    }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.delete(c.id).subscribe({
-        next: () => {
-          this.notify.ok('ลบลูกค้าแล้ว');
-          this.router.navigate(['/customers']);
-        },
-        error: (e) => this.notify.error(e),
-      });
+    }, () => this.api.delete(c.id)).subscribe({
+      next: () => {
+        this.notify.ok('ลบลูกค้าแล้ว');
+        this.router.navigate(['/customers']);
+      },
+      error: (e) => this.notify.error(e),
     });
   }
 

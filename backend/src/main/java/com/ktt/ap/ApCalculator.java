@@ -27,7 +27,7 @@ public final class ApCalculator {
     }
 
     public static Result compute(List<Line> lines, BigDecimal vatPct, BigDecimal whtPct, BigDecimal retention) {
-        List<BigDecimal> amounts = lines.stream().map(l -> Money.round2(Money.z(l.quantity()).multiply(Money.z(l.unitPrice())))).toList();
+        List<BigDecimal> amounts = lines.stream().map(l -> Money.times(l.quantity(), l.unitPrice())).toList();
         BigDecimal subtotal = Money.round2(amounts.stream().reduce(BigDecimal.ZERO, BigDecimal::add));
         BigDecimal vat = Money.pct(subtotal, vatPct);
         BigDecimal total = subtotal.add(vat);

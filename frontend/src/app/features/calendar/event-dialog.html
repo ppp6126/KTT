@@ -1,0 +1,52 @@
+<h2 mat-dialog-title>{{ e?.id ? 'แก้ไขนัดหมาย' : 'นัดหมายใหม่' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <mat-form-field class="full"><mat-label>หัวข้อ</mat-label><input matInput [(ngModel)]="m.title" required [disabled]="readonly" /></mat-form-field>
+  <div class="two">
+    <mat-form-field>
+      <mat-label>ประเภท</mat-label>
+      <mat-select [(ngModel)]="m.kind" [disabled]="readonly">
+        @for (k of kinds; track k[0]) {
+          <mat-option [value]="k[0]">{{ k[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>โครงการ</mat-label>
+      <mat-select [(ngModel)]="m.projectId" [disabled]="readonly">
+        <mat-option [value]="null">–</mat-option>
+        @for (p of projects(); track p.id) {
+          <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (m.allDay) {
+      <mat-form-field><mat-label>วันที่</mat-label><input matInput type="date" [(ngModel)]="day" [disabled]="readonly" /></mat-form-field>
+      <mat-form-field><mat-label>ถึงวันที่</mat-label><input matInput type="date" [(ngModel)]="dayEnd" [disabled]="readonly" /></mat-form-field>
+    } @else {
+      <mat-form-field><mat-label>เริ่ม</mat-label><input matInput type="datetime-local" [(ngModel)]="start" [disabled]="readonly" /></mat-form-field>
+      <mat-form-field><mat-label>ถึง</mat-label><input matInput type="datetime-local" [(ngModel)]="end" [disabled]="readonly" /></mat-form-field>
+    }
+  </div>
+  <div class="checks">
+    <mat-checkbox [(ngModel)]="m.allDay" [disabled]="readonly">ทั้งวัน</mat-checkbox>
+    <mat-checkbox [(ngModel)]="m.isPrivate" [disabled]="readonly">เห็นเฉพาะฉัน</mat-checkbox>
+  </div>
+  <mat-form-field class="full"><mat-label>สถานที่</mat-label><input matInput [(ngModel)]="m.location" [disabled]="readonly" /></mat-form-field>
+  <mat-form-field class="full"><mat-label>รายละเอียด</mat-label><textarea matInput rows="3" [(ngModel)]="m.notes" [disabled]="readonly"></textarea></mat-form-field>
+  @if (e?.createdByName) {
+    <p class="muted small">สร้างโดย {{ e!.createdByName }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (e?.id && !readonly) {
+    <button mat-button class="danger-text" (click)="remove()">ลบ</button>
+  }
+  <span class="grow"></span>
+  <button mat-button mat-dialog-close>{{ readonly ? 'ปิด' : 'ยกเลิก' }}</button>
+  @if (!readonly) {
+    <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title">บันทึก</button>
+  }
+</mat-dialog-actions>

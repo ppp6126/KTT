@@ -42,9 +42,7 @@ public class AttachmentService {
     }
 
     public void checkAccess(String ownerType, UUID ownerId, boolean write) {
-        if (!currentUser.can(write ? Perm.ATTACHMENT_WRITE : Perm.ATTACHMENT_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์จัดการไฟล์แนบ");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์จัดการไฟล์แนบ", write ? Perm.ATTACHMENT_WRITE : Perm.ATTACHMENT_READ);
         for (AttachmentAccess a : accessors) {
             if (a.ownerType().equals(ownerType)) {
                 a.check(ownerId, write);

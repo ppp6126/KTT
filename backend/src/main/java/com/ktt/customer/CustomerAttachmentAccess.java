@@ -22,9 +22,7 @@ public class CustomerAttachmentAccess implements AttachmentAccess {
 
     @Override
     public void check(UUID ownerId, boolean write) {
-        if (!currentUser.can(write ? Perm.CUSTOMER_WRITE : Perm.CUSTOMER_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์เข้าถึงข้อมูลลูกค้า");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์เข้าถึงข้อมูลลูกค้า", write ? Perm.CUSTOMER_WRITE : Perm.CUSTOMER_READ);
         if (Customer.findById(ownerId) == null) {
             throw ApiException.notFound("ไม่พบลูกค้า");
         }

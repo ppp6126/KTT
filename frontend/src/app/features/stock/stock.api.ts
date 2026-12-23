@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { queryParams } from '../../core/api/query-params';
 
 export const STOCK_KIND: Record<string, string> = {
   receive: 'รับเข้า',
@@ -91,10 +92,7 @@ export class StockApi {
   }
 
   onHand(f: { warehouseId?: string; q?: string; low?: boolean }): Observable<OnHand[]> {
-    let params = new HttpParams();
-    if (f.warehouseId) params = params.set('warehouseId', f.warehouseId);
-    if (f.q) params = params.set('q', f.q);
-    if (f.low) params = params.set('low', true);
+    const params = queryParams({ warehouseId: f.warehouseId, q: f.q, low: f.low });
     return this.http.get<OnHand[]>('/api/stock/on-hand', { params });
   }
 
@@ -108,8 +106,7 @@ export class StockApi {
   }
 
   docs(projectId?: string): Observable<StockDoc[]> {
-    let params = new HttpParams();
-    if (projectId) params = params.set('projectId', projectId);
+    const params = queryParams({ projectId });
     return this.http.get<StockDoc[]>('/api/stock/docs', { params });
   }
 

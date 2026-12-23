@@ -14,7 +14,7 @@ import { Perm } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThDatePipe } from '../../core/util/format';
 import { MoneyPipe } from '../../core/util/money';
-import { confirmAction } from '../../shared/confirm-dialog';
+import { confirmThen } from '../../shared/confirm-dialog';
 import { Notify } from '../../shared/notify.service';
 import { prompt } from '../../shared/prompt-dialog';
 import { FromQuotationDialog } from '../contracts/contract-dialogs';
@@ -263,22 +263,19 @@ export class QuotationEditorPage implements OnInit {
     if (!q) return;
     const go = () => {
       const pending = this.needsApproval() && q.status === 'draft';
-      confirmAction(this.dialog, {
+      confirmThen(this.dialog, {
         title: pending ? 'ขออนุมัติส่วนลด' : 'ส่งใบเสนอราคา',
         message: pending
           ? `ส่วนลด ${this.form()?.discountPct}% เกินเกณฑ์ ${q.approvalThresholdPct}% ระบบจะส่งให้ผู้บริหารอนุมัติก่อน`
           : 'ยืนยันว่าส่งให้ลูกค้าแล้ว หลังจากนี้แก้ไขไม่ได้ ต้องสร้าง Revision ใหม่',
         confirmText: pending ? 'ส่งขออนุมัติ' : 'ส่งแล้ว',
-      }).subscribe((ok) => {
-        if (!ok) return;
-        this.api.action(q.id, 'send').subscribe({
-          next: (r) => {
-            this.apply(r);
-            this.notify.ok(r.status === 'pending_approval' ? 'ส่งขออนุมัติแล้ว' : 'บันทึกการส่งแล้ว');
-            this.load(r.id);
-          },
-          error: (e) => this.notify.error(e),
-        });
+      }, () => this.api.action(q.id, 'send')).subscribe({
+        next: (r) => {
+          this.apply(r);
+          this.notify.ok(r.status === 'pending_approval' ? 'ส่งขออนุมัติแล้ว' : 'บันทึกการส่งแล้ว');
+          this.load(r.id);
+        },
+        error: (e) => this.notify.error(e),
       });
     };
     if (this.dirty()) this.save(go);
@@ -288,8 +285,7 @@ export class QuotationEditorPage implements OnInit {
   accept(): void {
     const q = this.q();
     if (!q) return;
-    confirmAction(this.dialog, { title: 'ลูกค้าอนุมัติ', message: `บันทึกว่าลูกค้าอนุมัติ ${q.displayNo} ลีดจะเปลี่ยนเป็น "ได้งาน"`, confirmText: 'บันทึก' })
-      .subscribe((ok) => ok && this.api.action(q.id, 'accept').subscribe({ next: (r) => this.apply(r), error: (e) => this.notify.error(e) }));
+    confirmThen(this.dialog, { title: 'ลูกค้าอนุมัติ', message: `บันทึกว่าลูกค้าอนุมัติ ${q.displayNo} ลีดจะเปลี่ยนเป็น "ได้งาน"`, confirmText: 'บันทึก' }, () => this.api.action(q.id, 'accept')).subscribe({ next: (r) => this.apply(r), error: (e) => this.notify.error(e) });
   }
 
   reject(): void {
@@ -316,15 +312,12 @@ export class QuotationEditorPage implements OnInit {
   remove(): void {
     const q = this.q();
     if (!q) return;
-    confirmAction(this.dialog, { title: 'ลบฉบับร่าง', message: `ลบ ${q.displayNo}`, confirmText: 'ลบ', danger: true }).subscribe((ok) => {
-      if (!ok) return;
-      this.api.delete(q.id).subscribe({
-        next: () => {
-          this.saved = JSON.stringify([this.form(), this.items()]);
-          this.router.navigate(['/quotations']);
-        },
-        error: (e) => this.notify.error(e),
-      });
+    confirmThen(this.dialog, { title: 'ลบฉบับร่าง', message: `ลบ ${q.displayNo}`, confirmText: 'ลบ', danger: true }, () => this.api.delete(q.id)).subscribe({
+      next: () => {
+        this.saved = JSON.stringify([this.form(), this.items()]);
+        this.router.navigate(['/quotations']);
+      },
+      error: (e) => this.notify.error(e),
     });
   }
 

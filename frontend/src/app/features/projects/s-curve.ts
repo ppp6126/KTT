@@ -15,85 +15,8 @@ interface Pt {
  */
 @Component({
   selector: 'app-s-curve',
-  template: `
-    <figure class="fig">
-      <div class="legend" aria-hidden="true">
-        <span><i class="sw plan"></i>แผน</span>
-        <span><i class="sw act"></i>จริง</span>
-      </div>
-      @if (geo(); as g) {
-        <div class="box">
-          <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" role="img"
-               [attr.aria-label]="'S-Curve แผนสะสม ' + g.lastPlan + '% จริงสะสม ' + g.lastAct + '%'"
-               (mousemove)="hover($event)" (mouseleave)="hoverIdx.set(null)">
-            @for (t of [0, 25, 50, 75, 100]; track t) {
-              <line class="grid" [attr.x1]="L" [attr.x2]="W - R" [attr.y1]="y(t)" [attr.y2]="y(t)" />
-              <text class="tick" [attr.x]="L - 6" [attr.y]="y(t) + 4" text-anchor="end">{{ t }}%</text>
-            }
-            @for (t of g.xTicks; track t.x) {
-              <text class="tick" [attr.x]="t.x" [attr.y]="H - 6" text-anchor="middle">{{ t.label }}</text>
-            }
-            @if (g.todayX !== null) {
-              <line class="today" [attr.x1]="g.todayX" [attr.x2]="g.todayX" [attr.y1]="T" [attr.y2]="H - B" />
-              <text class="tick" [attr.x]="g.todayX + 4" [attr.y]="T + 10">วันนี้</text>
-            }
-            <path class="plan" [attr.d]="g.planPath" />
-            <path class="act" [attr.d]="g.actPath" />
-            @if (g.actLast; as p) {
-              <circle class="act-dot" [attr.cx]="p.x" [attr.cy]="p.y" r="4" />
-            }
-            @if (hoverIdx() !== null && g.hover[hoverIdx()!]; as h) {
-              <line class="cross" [attr.x1]="h.x" [attr.x2]="h.x" [attr.y1]="T" [attr.y2]="H - B" />
-            }
-          </svg>
-          @if (hoverIdx() !== null && g.hover[hoverIdx()!]; as h) {
-            <div class="tip" [style.left.%]="(h.x / W) * 100">
-              <div class="d">{{ h.label }}</div>
-              <div><i class="sw plan"></i>แผน {{ h.plan ?? '–' }}{{ h.plan !== null ? '%' : '' }}</div>
-              <div><i class="sw act"></i>จริง {{ h.act ?? '–' }}{{ h.act !== null ? '%' : '' }}</div>
-            </div>
-          }
-        </div>
-      } @else {
-        <p class="muted empty">ยังไม่มีข้อมูลแผนงาน ใส่วันเริ่ม–สิ้นสุดของงานในแท็บ "แผนงาน" เพื่อแสดงกราฟ</p>
-      }
-      <table class="sr-only">
-        <caption>S-Curve ความคืบหน้าสะสม</caption>
-        <thead><tr><th>วันที่</th><th>แผน %</th><th>จริง %</th></tr></thead>
-        <tbody>
-          @for (p of points(); track p.date) {
-            <tr><td>{{ p.date }}</td><td>{{ p.plannedPct ?? '' }}</td><td>{{ p.actualPct ?? '' }}</td></tr>
-          }
-        </tbody>
-      </table>
-    </figure>
-  `,
-  styles: `
-    .fig { margin: 0; }
-    .legend { display: flex; gap: 16px; font-size: 0.85rem; color: var(--ktt-steel); margin-bottom: 6px; }
-    .legend span { display: inline-flex; align-items: center; gap: 6px; }
-    .sw { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
-    .sw.plan { border-color: #2a78d6; border-top-style: dashed; }
-    .sw.act { border-color: #eb6834; }
-    .box { position: relative; }
-    svg { display: block; width: 100%; height: auto; overflow: visible; }
-    .grid { stroke: #e6e9e8; stroke-width: 1; vector-effect: non-scaling-stroke; }
-    .tick { font-size: 11px; fill: var(--ktt-steel); }
-    .plan { fill: none; stroke: #2a78d6; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
-    .act { fill: none; stroke: #eb6834; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-    .act-dot { fill: #eb6834; stroke: var(--ktt-paper); stroke-width: 2; }
-    .today { stroke: var(--ktt-ink); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
-    .cross { stroke: var(--ktt-steel); stroke-width: 1; vector-effect: non-scaling-stroke; }
-    .tip {
-      position: absolute; top: 4px; transform: translateX(-50%); pointer-events: none;
-      background: var(--ktt-paper); border: 1px solid var(--ktt-line); border-radius: 6px;
-      padding: 6px 10px; font-size: 0.82rem; box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-    .tip .d { color: var(--ktt-steel); margin-bottom: 2px; }
-    .empty { padding: 24px 0; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  `,
+  templateUrl: './s-curve.html',
+  styleUrl: './s-curve.scss',
 })
 export class SCurve {
   readonly points = input<CurvePoint[]>([]);

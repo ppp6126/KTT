@@ -1,5 +1,8 @@
 package com.ktt.security;
 
+import com.ktt.auth.Role;
+import com.ktt.auth.User;
+import com.ktt.common.ApiException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -38,6 +41,22 @@ public class CurrentUser {
 
     public boolean canViewCost() {
         return can(Perm.COST_VIEW);
+    }
+
+    /** ต้องมีสิทธิ์อย่างน้อยหนึ่งข้อในรายการ ไม่เช่นนั้นโยน 403 code "forbidden" พร้อมข้อความที่ให้ */
+    public void requireAny(String message, String... permissions) {
+        for (String p : permissions) {
+            if (can(p)) {
+                return;
+            }
+        }
+        throw ApiException.forbidden("forbidden", message);
+    }
+
+    /** ผู้ใช้นี้มีบทบาท owner หรือไม่ (อ่านบทบาทปัจจุบันจากฐานข้อมูล) */
+    public boolean isOwnerRole() {
+        User u = User.findById(id());
+        return u != null && Role.OWNER.equals(u.role.code);
     }
 
     private JsonWebToken jwt() {

@@ -9,8 +9,9 @@ export interface Dashboard {
     billedYtd: number;
     receivedMtd: number;
     receivedYtd: number;
-    costMtd: number;
-    costYtd: number;
+    /** null = ไม่มีสิทธิ์ cost.view (แสดง "–") */
+    costMtd: number | null;
+    costYtd: number | null;
     grossMarginYtdPct: number | null;
     arOutstanding: number;
     arOverdue: number;
@@ -19,7 +20,7 @@ export interface Dashboard {
     backlog: number;
     cashNext4Weeks: number | null;
   };
-  months: { month: string; billed: number; received: number; cost: number }[];
+  months: { month: string; billed: number; received: number; cost: number | null }[];
   pipeline: {
     leads: { status: string; count: number; value: number }[];
     quotesOpen: number;

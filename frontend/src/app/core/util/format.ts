@@ -141,18 +141,41 @@ export const ENTITY_LABEL: Record<string, string> = {
   backup: 'สำรองข้อมูล',
 };
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** วันที่ตามเวลาเครื่องในรูปแบบ yyyy-mm-dd (ใช้กับ input type=date) */
+export function isoDate(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
 /** วันนี้ตามเวลาเครื่องในรูปแบบ yyyy-mm-dd (ใช้กับ input type=date) */
 export function todayIso(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return isoDate(new Date());
 }
 
 export function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00`);
   d.setDate(d.getDate() + days);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return isoDate(d);
+}
+
+/** เลื่อนเดือนรูปแบบ yyyy-mm ไป n เดือน (ติดลบได้) */
+export function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+}
+
+/** แปลง ISO → ค่าใน input datetime-local (เวลาเครื่อง) */
+export function toLocalInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${isoDate(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** แปลงค่าใน input datetime-local (เวลาเครื่อง) → ISO */
+export function fromLocalInput(v: string): string | null {
+  return v ? new Date(v).toISOString() : null;
 }
 
 export function daysBetween(fromIso: string, toIso: string): number {

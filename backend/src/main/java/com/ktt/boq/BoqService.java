@@ -36,6 +36,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.ktt.common.UserNames.blankToNull;
+
 /** FR-04/05/06 BOQ แบบลำดับชั้น, Template, คัดลอก, ราคาขาย/Margin และแบบฟอร์มราชการ ปร.4/ปร.5 */
 @ApplicationScoped
 public class BoqService {
@@ -593,9 +595,5 @@ public class BoqService {
             out.add(it);
         }
         return out;
-    }
-
-    static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }

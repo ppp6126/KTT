@@ -1,0 +1,55 @@
+<h2 mat-dialog-title>{{ data.quote ? 'แก้ไขราคา' : 'บันทึกใบเสนอราคาจากผู้ขาย' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid">
+    <mat-form-field class="span2">
+      <mat-label>ผู้ขาย</mat-label>
+      <mat-select [(ngModel)]="m.supplierId" required>
+        @for (s of suppliers(); track s.id) {
+          <mat-option [value]="s.id">{{ s.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เลขที่ใบเสนอราคา</mat-label>
+      <input matInput [(ngModel)]="m.quoteRef" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันที่</mat-label>
+      <input matInput type="date" [(ngModel)]="m.quoteDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ส่งของภายใน (วัน)</mat-label>
+      <input matInput type="number" min="0" [(ngModel)]="m.deliveryDays" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เครดิต (วัน)</mat-label>
+      <input matInput type="number" min="0" [(ngModel)]="m.creditDays" />
+    </mat-form-field>
+  </div>
+  <mat-checkbox [(ngModel)]="m.vatIncluded">ราคาที่ผู้ขายเสนอรวม VAT แล้ว</mat-checkbox>
+  <table class="prices">
+    <thead><tr><th>รายการ</th><th class="num">จำนวน</th><th class="num">ราคา/หน่วย</th><th class="num">รวม</th></tr></thead>
+    <tbody>
+      @for (it of data.items; track it.id) {
+        <tr>
+          <td>{{ it.description }}</td>
+          <td class="num">{{ it.quantity | qty }} {{ it.unit }}</td>
+          <td><input type="number" min="0" step="any" [(ngModel)]="m.prices[it.id!]" (ngModelChange)="v.set(v() + 1)" placeholder="ไม่เสนอ" [attr.aria-label]="'ราคา ' + it.description" /></td>
+          <td class="num">{{ line(it) | money }}</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot><tr><td colspan="3">รวม{{ m.vatIncluded ? ' (รวม VAT)' : '' }}</td><td class="num">{{ total() | money }}</td></tr></tfoot>
+  </table>
+  <mat-form-field class="full">
+    <mat-label>หมายเหตุ</mat-label>
+    <input matInput [(ngModel)]="m.notes" />
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !m.supplierId">บันทึก</button>
+</mat-dialog-actions>

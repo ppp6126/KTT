@@ -1,0 +1,72 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>สำรองและส่งออกข้อมูล</h1>
+      <p>ส่งออกข้อมูลทุกตารางเป็นไฟล์ ZIP (CSV เปิดด้วย Excel ได้) ไม่รวมรหัสผ่านและข้อมูลเข้าสู่ระบบ</p>
+    </div>
+  </div>
+
+  <div class="cols">
+    <section class="panel panel-pad">
+      <h2>สำรองตอนนี้</h2>
+      <mat-checkbox [(ngModel)]="includeFiles">รวมไฟล์แนบทั้งหมด (รูปหน้างาน แบบ เอกสาร) ไฟล์จะใหญ่และใช้เวลานาน</mat-checkbox>
+      <div class="row">
+        <button mat-flat-button class="btn-primary" (click)="run()" [disabled]="busy()"><mat-icon>backup</mat-icon> สำรองข้อมูล</button>
+      </div>
+      @if (busy()) {
+        <mat-progress-bar mode="indeterminate" />
+        <p class="muted small">กำลังสำรอง อย่าปิดหน้านี้</p>
+      }
+    </section>
+
+    <section class="panel panel-pad">
+      <h2>สำรองอัตโนมัติ</h2>
+      @if (settings(); as s) {
+        <mat-checkbox [(ngModel)]="s.scheduled">สำรองทุกคืน 02:00 (ไม่รวมไฟล์แนบ)</mat-checkbox>
+        <div class="row">
+          <mat-form-field subscriptSizing="dynamic"><mat-label>เก็บไฟล์อัตโนมัติ (วัน)</mat-label><input matInput type="number" min="1" max="3650" [(ngModel)]="s.keepDays" /></mat-form-field>
+          <button mat-stroked-button (click)="saveSettings(s)">บันทึก</button>
+        </div>
+        <p class="muted small">ไฟล์เก็บที่เซิร์ฟเวอร์: <code>{{ s.directory }}</code> ควรคัดลอกไปเก็บนอกเครื่อง (เช่น ฮาร์ดดิสก์สำรองหรือคลาวด์ของบริษัท) เป็นประจำ</p>
+      }
+    </section>
+  </div>
+
+  <p class="notice">ไฟล์ ZIP นี้ใช้ส่งต่อข้อมูลหรือเก็บเป็นหลักฐาน การกู้คืนทั้งระบบให้ใช้ไฟล์ pg_dump ตามคู่มือใน README (ผู้ดูแลเซิร์ฟเวอร์)</p>
+
+  <section class="panel">
+    <div class="sec-head"><h2>ประวัติการสำรอง</h2></div>
+    <div class="scroll">
+      <table class="grid">
+        <thead><tr><th>เริ่ม</th><th>ประเภท</th><th>สถานะ</th><th>ไฟล์</th><th class="num">ขนาด</th><th class="num">ตาราง</th><th class="num">แถว</th><th>โดย</th><th></th></tr></thead>
+        <tbody>
+          @for (r of runs(); track r.id) {
+            <tr>
+              <td class="small">{{ r.startedAt | thDate: true }}</td>
+              <td class="small">{{ r.kind === 'manual' ? 'กดสำรอง' : 'อัตโนมัติ' }}</td>
+              <td>
+                <span class="chip" [class]="r.status === 'ok' ? 'ok' : r.status === 'failed' ? 'danger' : 'warn'">{{ r.status === 'ok' ? 'สำเร็จ' : r.status === 'failed' ? 'ล้มเหลว' : 'กำลังทำ' }}</span>
+                @if (r.error) {
+                  <div class="small bad">{{ r.error }}</div>
+                }
+              </td>
+              <td class="small">{{ r.fileName || '–' }}</td>
+              <td class="num">{{ r.sizeBytes === null ? '–' : size(r.sizeBytes) }}</td>
+              <td class="num">{{ r.tableCount ?? '–' }}</td>
+              <td class="num">{{ r.rowCount === null ? '–' : r.rowCount.toLocaleString('th-TH') }}</td>
+              <td class="small">{{ r.createdByName || 'ระบบ' }}</td>
+              <td class="nowrap">
+                @if (r.fileAvailable) {
+                  <button mat-button (click)="download(r)"><mat-icon>download</mat-icon> ดาวน์โหลด</button>
+                }
+                <button mat-icon-button (click)="remove(r)" aria-label="ลบ"><mat-icon>delete</mat-icon></button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9" class="empty muted">ยังไม่เคยสำรองข้อมูล</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

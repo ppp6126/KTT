@@ -1,9 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResult } from '../../core/api/api-error';
-
-type Tone = '' | 'ok' | 'warn' | 'danger';
+import { StatusInfo } from '../../shared/status';
+import { queryParams } from '../../core/api/query-params';
 
 export type DocType = 'invoice' | 'invoice_tax' | 'billing_note' | 'receipt' | 'tax_receipt' | 'credit_note';
 
@@ -16,7 +16,7 @@ export const DOC_TYPE: Record<DocType, { label: string; short: string; icon: str
   credit_note: { label: 'ใบลดหนี้', short: 'ใบลดหนี้', icon: 'remove_circle_outline' },
 };
 
-export const DOC_STATUS: Record<string, { label: string; tone: Tone }> = {
+export const DOC_STATUS: Record<string, StatusInfo> = {
   draft: { label: 'ร่าง', tone: '' },
   issued: { label: 'ออกแล้ว', tone: 'warn' },
   partial: { label: 'รับชำระบางส่วน', tone: 'warn' },
@@ -196,11 +196,17 @@ export class FinanceApi {
     page: number;
     size: number;
   }): Observable<PageResult<SalesDocRow>> {
-    let params = new HttpParams().set('page', f.page).set('size', f.size);
-    for (const k of ['type', 'status', 'q', 'customerId', 'projectId', 'contractId'] as const) {
-      if (f[k]) params = params.set(k, f[k]!);
-    }
-    if (f.open) params = params.set('open', true);
+    const params = queryParams({
+      page: f.page,
+      size: f.size,
+      type: f.type,
+      status: f.status,
+      q: f.q,
+      customerId: f.customerId,
+      projectId: f.projectId,
+      contractId: f.contractId,
+      open: f.open,
+    });
     return this.http.get<PageResult<SalesDocRow>>('/api/finance/docs', { params });
   }
 

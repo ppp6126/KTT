@@ -2,9 +2,11 @@ package com.ktt.finance;
 
 import com.ktt.audit.AuditService;
 import com.ktt.common.ApiException;
+import com.ktt.common.IdNames;
 import com.ktt.common.Money;
 import com.ktt.common.PageResult;
 import com.ktt.common.SqlValues;
+import com.ktt.common.Texts;
 import com.ktt.common.UserNames;
 import com.ktt.contract.Contract;
 import com.ktt.contract.ContractMilestone;
@@ -111,9 +113,7 @@ public class SalesDocService {
     }
 
     private void requireWrite() {
-        if (!currentUser.can(Perm.FINANCE_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ออกเอกสารการเงิน");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ออกเอกสารการเงิน", Perm.FINANCE_WRITE);
     }
 
     // ================================================================= query
@@ -334,6 +334,15 @@ public class SalesDocService {
             if (creditRef == null || "void".equals(creditRef.status)) {
                 throw ApiException.conflict("invalid_ref", "ใบกำกับภาษีที่อ้างอิงถูกยกเลิกแล้ว");
             }
+            // ตรวจยอดลดหนี้สะสมซ้ำตอนออก (L12): ใบลดหนี้ที่ออกแล้วของเอกสารเดียวกัน + ใบนี้ ต้องไม่เกินมูลค่าเดิม
+            BigDecimal issuedCredits = em.createQuery("""
+                            select coalesce(sum(x.taxableAmount), 0) from SalesDoc x
+                            where x.refDocId = ?1 and x.docType = 'credit_note' and x.status not in ('draft', 'void') and x.id <> ?2
+                            """, BigDecimal.class).setParameter(1, creditRef.id).setParameter(2, d.id).getSingleResult();
+            if (FinanceCalculator.creditExceeds(creditRef.taxableAmount, issuedCredits, d.taxableAmount)) {
+                throw ApiException.conflict("credit_exceeds_original", "ยอดลดหนี้รวมเกินมูลค่าของเอกสารอ้างอิง (ลดหนี้ไปแล้ว "
+                        + Money.round2(issuedCredits).toPlainString() + " บาท) กรุณายกเลิกฉบับร่างนี้แล้วสร้างใหม่");
+            }
         }
         d.docNo = nextNo(d.docType, d.docDate);
         if (creditRef != null && SalesDoc.INVOICES.contains(creditRef.docType)
@@ -495,9 +504,9 @@ public class SalesDocService {
 
     @Transactional
     public SalesDocDto createCreditNote(CreditNoteRequest req) {
-        if (!currentUser.can(Perm.FINANCE_VOID)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ออกใบลดหนี้");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ออกใบลดหนี้", Perm.FINANCE_VOID);
+        // ล็อกเอกสารอ้างอิงก่อนคำนวณยอดลดหนี้สะสม: สร้างใบลดหนี้พร้อมกันจะคำนวณทีละใบ (L12)
+        lock(req.refDocId());
         SalesDoc ref = requireVisible(req.refDocId());
         if (!SalesDoc.TAX_DOCS.contains(ref.docType) || ref.isDraft() || "void".equals(ref.status)) {
             throw ApiException.badRequest("invalid_ref", "ใบลดหนี้ต้องอ้างอิงใบกำกับภาษีที่ออกแล้ว");
@@ -554,9 +563,7 @@ public class SalesDocService {
 
     @Transactional
     public SalesDocDto voidDoc(UUID id, String reason) {
-        if (!currentUser.can(Perm.FINANCE_VOID)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ยกเลิกเอกสาร");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ยกเลิกเอกสาร", Perm.FINANCE_VOID);
         lock(id);
         SalesDoc d = requireVisible(id);
         if (d.isDraft()) {
@@ -649,9 +656,7 @@ public class SalesDocService {
 
     @Transactional
     public Receivables receivables() {
-        if (!currentUser.can(Perm.FINANCE_READ)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์ดูลูกหนี้");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์ดูลูกหนี้", Perm.FINANCE_READ);
         LocalDate today = DocNumberService.today();
         StringBuilder w = new StringBuilder("docType in ('invoice', 'invoice_tax') and status in ('issued', 'partial')");
         Parameters p = new Parameters();
@@ -789,7 +794,7 @@ public class SalesDocService {
             bn.totalAmount = Money.round2(bn.totalAmount.subtract(inv.outstanding())).max(BigDecimal.ZERO);
             bn.subtotal = bn.totalAmount;
             bn.netAmount = Money.round2(bn.netAmount.subtract(net)).max(BigDecimal.ZERO);
-            bn.notes = (bn.notes == null ? "" : bn.notes + "\n") + "ใบแจ้งหนี้ " + inv.docNo + " ถูกยกเลิก ปรับยอดวางบิลแล้ว";
+            bn.notes = Texts.appendLine(bn.notes, "ใบแจ้งหนี้ " + inv.docNo + " ถูกยกเลิก ปรับยอดวางบิลแล้ว");
             audit.log("sales_doc", bn.id, AuditService.ACTION_UPDATE, null, Map.of("voidedInvoice", inv.docNo, "total", bn.totalAmount));
         }
     }
@@ -979,16 +984,7 @@ public class SalesDocService {
     }
 
     private Map<UUID, String> projectCodes(List<UUID> ids) {
-        Map<UUID, String> out = new HashMap<>();
-        Set<UUID> unique = new HashSet<>(ids);
-        unique.remove(null);
-        if (unique.isEmpty()) {
-            return out;
-        }
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select id, code from projects where id in (:ids)").setParameter("ids", unique).getResultList();
-        rows.forEach(r -> out.put(SqlValues.uuid(r[0]), (String) r[1]));
-        return out;
+        return IdNames.load("select id, code from projects where id in (:ids)", ids);
     }
 
     private static DocLink link(SalesDoc d) {

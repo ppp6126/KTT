@@ -17,6 +17,25 @@ public final class CsvWriter {
         return quote ? '"' + v.replace("\"", "\"\"") + '"' : v;
     }
 
+    /**
+     * กัน CSV/formula injection (L6): ข้อความที่ขึ้นต้นด้วย = + - @ tab หรือ CR จะถูกเติม ' นำหน้า
+     * เพื่อให้ Excel แสดงเป็นข้อความแทนการรันสูตร ยกเว้นค่าที่เป็นตัวเลขล้วน เช่น -150.25
+     * ใช้กับช่องข้อความเท่านั้น (ตัวเลขจากฐานข้อมูลไม่ต้องผ่านเมธอดนี้)
+     */
+    public static String text(String v) {
+        if (v == null || v.isEmpty()) {
+            return v;
+        }
+        char c = v.charAt(0);
+        boolean risky = c == '=' || c == '+' || c == '-' || c == '@' || c == '\t' || c == '\r';
+        if (!risky || NUMBER.matcher(v).matches()) {
+            return v;
+        }
+        return "'" + v;
+    }
+
+    private static final java.util.regex.Pattern NUMBER = java.util.regex.Pattern.compile("[+-]?\\d+(\\.\\d+)?");
+
     public static String line(List<String> values) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < values.size(); i++) {

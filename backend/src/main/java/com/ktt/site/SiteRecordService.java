@@ -2,6 +2,7 @@ package com.ktt.site;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ktt.attachment.Attachment;
 import com.ktt.audit.AuditService;
 import com.ktt.common.ApiException;
 import com.ktt.common.SqlValues;
@@ -51,9 +52,6 @@ public class SiteRecordService {
 
     @Inject
     ProjectService projects;
-
-    @Inject
-    DailyReportService dailyReports;
 
     @Inject
     NotificationService notifications;
@@ -147,7 +145,7 @@ public class SiteRecordService {
     public List<PunchDto> punch(UUID projectId) {
         Project p = projects.requireVisible(projectId);
         List<PunchItem> list = PunchItem.list("projectId = ?1 order by itemNo", p.id);
-        Map<UUID, Long> photos = dailyReports.photoCounts("punch_item", list.stream().map(x -> x.id).toList());
+        Map<UUID, Long> photos = Attachment.countsFor("punch_item", list.stream().map(x -> x.id).toList());
         Map<UUID, String> names = UserNames.of(list.stream().map(x -> x.verifiedBy).toList());
         return list.stream().map(x -> toDto(x, photos.getOrDefault(x.id, 0L), names)).toList();
     }
@@ -233,9 +231,7 @@ public class SiteRecordService {
 
     @Transactional
     public QcTemplateDto saveQcTemplate(UUID id, QcTemplateRequest req) {
-        if (!currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขแม่แบบ QC");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขแม่แบบ QC", Perm.PROJECT_WRITE);
         QcTemplate t = id == null ? new QcTemplate() : QcTemplate.findById(id);
         if (t == null) {
             throw ApiException.notFound("ไม่พบแม่แบบ");
@@ -253,9 +249,7 @@ public class SiteRecordService {
 
     @Transactional
     public void deleteQcTemplate(UUID id) {
-        if (!currentUser.can(Perm.PROJECT_WRITE)) {
-            throw ApiException.forbidden("forbidden", "คุณไม่มีสิทธิ์แก้ไขแม่แบบ QC");
-        }
+        currentUser.requireAny("คุณไม่มีสิทธิ์แก้ไขแม่แบบ QC", Perm.PROJECT_WRITE);
         QcTemplate t = QcTemplate.findById(id);
         if (t == null) {
             throw ApiException.notFound("ไม่พบแม่แบบ");
@@ -276,7 +270,7 @@ public class SiteRecordService {
     public List<QcDto> qc(UUID projectId) {
         Project p = projects.requireVisible(projectId);
         List<QcInspection> list = QcInspection.list("projectId = ?1", Sort.descending("inspectedOn").and("createdAt", Sort.Direction.Descending), p.id);
-        Map<UUID, Long> photos = dailyReports.photoCounts("qc_inspection", list.stream().map(x -> x.id).toList());
+        Map<UUID, Long> photos = Attachment.countsFor("qc_inspection", list.stream().map(x -> x.id).toList());
         Map<UUID, String> names = UserNames.of(list.stream().map(x -> x.inspectorId).toList());
         return list.stream().map(x -> toDto(x, photos.getOrDefault(x.id, 0L), names)).toList();
     }
@@ -355,7 +349,7 @@ public class SiteRecordService {
     public List<SafetyDto> safety(UUID projectId) {
         Project p = projects.requireVisible(projectId);
         List<SafetyLog> list = SafetyLog.list("projectId = ?1", Sort.descending("logDate").and("createdAt", Sort.Direction.Descending), p.id);
-        Map<UUID, Long> photos = dailyReports.photoCounts("safety_log", list.stream().map(x -> x.id).toList());
+        Map<UUID, Long> photos = Attachment.countsFor("safety_log", list.stream().map(x -> x.id).toList());
         Map<UUID, String> names = UserNames.of(list.stream().map(x -> x.createdBy).toList());
         return list.stream().map(x -> toDto(x, photos.getOrDefault(x.id, 0L), names)).toList();
     }
@@ -430,7 +424,7 @@ public class SiteRecordService {
         List<DailyReport> reports = DailyReport.list("projectId = ?1 and reportDate between ?2 and ?3 and status <> 'draft' order by reportDate",
                 p.id, start, end);
         Map<UUID, String> names = UserNames.of(reports.stream().map(x -> x.createdBy).toList());
-        Map<UUID, Long> photoCounts = dailyReports.photoCounts("daily_report", reports.stream().map(x -> x.id).toList());
+        Map<UUID, Long> photoCounts = Attachment.countsFor("daily_report", reports.stream().map(x -> x.id).toList());
         List<SiteDtos.DailyReportRow> rows = reports.stream().map(x -> new SiteDtos.DailyReportRow(x.id, x.reportDate,
                 x.status, x.weatherAm, x.weatherPm, x.workersTotal, x.workDone, photoCounts.getOrDefault(x.id, 0L),
                 names.get(x.createdBy), x.submittedAt)).toList();

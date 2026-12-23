@@ -1,0 +1,73 @@
+<h2 mat-dialog-title>{{ p ? 'แก้ไขเอกสาร' : 'เพิ่มใบอนุญาต / เอกสาร' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid2">
+    <mat-form-field>
+      <mat-label>ประเภท</mat-label>
+      <mat-select [(ngModel)]="m.kind">
+        @for (k of kinds; track k[0]) {
+          <mat-option [value]="k[0]">{{ k[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ของโครงการ</mat-label>
+      <mat-select [(ngModel)]="m.projectId">
+        <mat-option [value]="null">– เอกสารของบริษัท –</mat-option>
+        @for (pr of projects(); track pr.id) {
+          <mat-option [value]="pr.id">{{ pr.code }} {{ pr.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field class="span">
+      <mat-label>ชื่อเอกสาร</mat-label>
+      <input matInput [(ngModel)]="m.name" required placeholder="เช่น ใบอนุญาตก่อสร้าง อ.1, ประกันภัยงานก่อสร้าง (CAR)" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เลขที่</mat-label>
+      <input matInput [(ngModel)]="m.number" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ผู้ออก / หน่วยงาน</mat-label>
+      <input matInput [(ngModel)]="m.issuer" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันที่ออก</mat-label>
+      <input matInput type="date" [(ngModel)]="m.issueDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันหมดอายุ</mat-label>
+      <input matInput type="date" [(ngModel)]="m.expiryDate" />
+      <mat-hint>เว้นว่างถ้าไม่มีวันหมดอายุ</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>แจ้งเตือนล่วงหน้า (วัน)</mat-label>
+      <input matInput type="number" min="0" max="365" [(ngModel)]="m.notifyDays" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ผู้รับผิดชอบต่ออายุ</mat-label>
+      <mat-select [(ngModel)]="m.ownerId">
+        <mat-option [value]="null">– ทุกคนที่ดูแลใบอนุญาต –</mat-option>
+        @for (u of users(); track u.id) {
+          <mat-option [value]="u.id">{{ u.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field class="span">
+      <mat-label>หมายเหตุ</mat-label>
+      <textarea matInput rows="2" [(ngModel)]="m.notes"></textarea>
+    </mat-form-field>
+  </div>
+  @if (p) {
+    <h3>สำเนาเอกสาร</h3>
+    <app-attachment-panel ownerType="permit" [ownerId]="p.id" [canWrite]="true" defaultCategory="permit" />
+  } @else {
+    <p class="muted small">แนบสำเนาเอกสารได้หลังบันทึก</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ปิด</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !m.name">บันทึก</button>
+</mat-dialog-actions>

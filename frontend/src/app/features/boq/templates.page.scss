@@ -1,0 +1,6 @@
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; gap: 12px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--ktt-line); }
+.list li:first-child { border-top: none; }
+.name { font-weight: 600; }
+.grow { flex: 1; }
+.small { font-size: 0.85rem; }

@@ -1,0 +1,19 @@
+.legend { display: flex; gap: 14px; font-size: 0.82rem; color: var(--ktt-steel); }
+.legend i, .tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.legend i.line { height: 2px; width: 14px; background: var(--ktt-ink); vertical-align: 3px; }
+.chart { position: relative; padding: 4px 16px 12px; }
+.svg { width: 100%; height: auto; display: block; overflow: visible; }
+.gridline { stroke: #e6e8e7; stroke-width: 1; }
+.gridline.zero { stroke: #b9bfbd; }
+.axis { font-size: 11px; fill: var(--ktt-steel); }
+.cum { fill: none; stroke: var(--ktt-ink); stroke-width: 2; stroke-linejoin: round; }
+.dot { fill: var(--ktt-ink); stroke: #fff; stroke-width: 2; }
+.tip { position: absolute; top: 4px; transform: translateX(-50%); background: #fff; border: 1px solid var(--ktt-line); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; box-shadow: 0 4px 12px rgb(0 0 0 / 8%); pointer-events: none; min-width: 190px; z-index: 2; }
+.tip div { display: flex; align-items: center; }
+.tip span { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.tip .tot { border-top: 1px solid var(--ktt-line); margin-top: 4px; padding-top: 4px; font-weight: 600; }
+tr.sub td { background: #fafaf8; }
+.item { display: grid; grid-template-columns: 44px 1fr 110px 130px; gap: 8px; padding: 3px 0; align-items: center; }
+.item b { text-align: right; font-variant-numeric: tabular-nums; }
+.dir { font-size: 0.75rem; padding: 1px 6px; border-radius: 10px; background: #e1ecf9; color: #1c5cab; text-align: center; }
+.dir.out { background: #fce6dc; color: #a2401a; }

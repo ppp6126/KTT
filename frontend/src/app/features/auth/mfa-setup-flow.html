@@ -1,0 +1,53 @@
+@if (error()) {
+  <div class="alert error" role="alert">{{ error() }}</div>
+}
+
+@if (codes(); as list) {
+  <div class="alert ok" role="status">เปิดใช้การยืนยันตัวตน 2 ขั้นตอนแล้ว</div>
+  <p>
+    เก็บรหัสสำรองด้านล่างไว้ในที่ปลอดภัย ใช้แทนรหัสจากแอปได้เมื่อโทรศัพท์หาย รหัสละครั้ง
+    <strong>ระบบจะแสดงรหัสชุดนี้ครั้งเดียว</strong>
+  </p>
+  <ul class="codes mono-code">
+    @for (c of list; track c) {
+      <li>{{ c }}</li>
+    }
+  </ul>
+  <div class="row-between">
+    <button mat-stroked-button type="button" (click)="copy(list)">
+      <mat-icon>content_copy</mat-icon> {{ copied() ? 'คัดลอกแล้ว' : 'คัดลอก' }}
+    </button>
+    <button mat-stroked-button type="button" (click)="download(list)">
+      <mat-icon>download</mat-icon> ดาวน์โหลด .txt
+    </button>
+  </div>
+  <button mat-flat-button class="btn-primary submit" type="button" (click)="done.emit()">บันทึกรหัสแล้ว ไปต่อ</button>
+} @else if (qr()) {
+  <ol class="steps">
+    <li>ติดตั้งแอป Google Authenticator หรือ Microsoft Authenticator ในโทรศัพท์</li>
+    <li>ในแอป กดเพิ่มบัญชี แล้วสแกน QR นี้</li>
+    <li>กรอกรหัส 6 หลักที่แอปแสดง</li>
+  </ol>
+  <img class="qr" [src]="qr()" alt="QR สำหรับเพิ่มบัญชี KTT ในแอป Authenticator" />
+  <p class="hint">สแกนไม่ได้? กรอกรหัสนี้ในแอปแทน: <span class="mono-code secret">{{ secret() }}</span></p>
+
+  <form [formGroup]="form" (ngSubmit)="enable()" novalidate>
+    <mat-form-field class="w-full">
+      <mat-label>รหัส 6 หลักจากแอป</mat-label>
+      <input
+        matInput
+        formControlName="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="6"
+        class="mono-code code-input"
+      />
+    </mat-form-field>
+    <button mat-flat-button class="btn-primary submit" type="submit" [disabled]="busy() || form.invalid">
+      เปิดใช้งาน
+    </button>
+  </form>
+}
+@if (busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}

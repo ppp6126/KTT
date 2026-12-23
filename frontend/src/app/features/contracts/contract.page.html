@@ -1,0 +1,226 @@
+@if (c(); as c) {
+  <div [class.page]="!embedded()">
+    @if (!embedded()) {
+      <a [routerLink]="['/projects', c.projectId]" class="back"><mat-icon>arrow_back</mat-icon> {{ c.projectCode }} {{ c.projectName }}</a>
+    }
+    <div class="page-head">
+      <div>
+        <h1 [class.h2]="embedded()">
+          สัญญา {{ c.docNo }}
+          <span class="chip" [class]="st[c.status].tone">{{ st[c.status].label }}</span>
+        </h1>
+        <p>
+          {{ c.title }}, {{ c.customerName }}, ลงวันที่ {{ c.contractDate | thDate }}
+          @if (c.quotationNo) {
+            , จาก <a [routerLink]="['/quotations', c.quotationId]">{{ c.quotationNo }}</a>
+          }
+        </p>
+      </div>
+      <div class="actions">
+        @if (c.canEdit) {
+          <button mat-stroked-button (click)="edit()"><mat-icon>edit</mat-icon> แก้ไขสัญญา</button>
+        }
+        @if (c.status === 'draft' && c.canApprove) {
+          <button mat-flat-button class="btn-primary" (click)="setStatus('active')"><mat-icon>verified</mat-icon> เปิดใช้สัญญา</button>
+        }
+        @if (c.canEdit) {
+          <button mat-icon-button [matMenuTriggerFor]="more" aria-label="เพิ่มเติม"><mat-icon>more_vert</mat-icon></button>
+          <mat-menu #more="matMenu">
+            @if (c.status === 'active') {
+              <button mat-menu-item (click)="setStatus('completed')"><mat-icon>task_alt</mat-icon>ปิดสัญญา (งานเสร็จสมบูรณ์)</button>
+            }
+            @if (c.status === 'active' || c.status === 'draft') {
+              <button mat-menu-item (click)="terminate()"><mat-icon>block</mat-icon>ยกเลิกสัญญา</button>
+            }
+            @if (c.status === 'draft') {
+              <button mat-menu-item (click)="remove()"><mat-icon>delete</mat-icon>ลบสัญญาฉบับร่าง</button>
+            }
+          </mat-menu>
+        }
+      </div>
+    </div>
+
+    <!-- ตัวเลขสรุป -->
+    <section class="kpis">
+      <div class="kpi"><span class="label">มูลค่าตามสัญญา</span><strong>{{ c.financials.amount | money }}</strong></div>
+      <div class="kpi"><span class="label">งานเพิ่ม-ลด (อนุมัติ)</span><strong [class.neg]="c.financials.voApproved < 0">{{ c.financials.voApproved | money }}</strong></div>
+      <div class="kpi main"><span class="label">มูลค่าปรับปรุง (ก่อน VAT)</span><strong>{{ c.financials.revisedAmount | money }}</strong><span class="muted small">รวม VAT {{ c.financials.revisedTotal | money }}</span></div>
+      <div class="kpi"><span class="label">วางบิลแล้ว</span><strong>{{ c.financials.billed | money }}</strong><span class="muted small">{{ billedPct() }}% ของมูลค่า</span></div>
+      <div class="kpi"><span class="label">รับชำระแล้ว</span><strong>{{ c.financials.received | money }}</strong></div>
+      <div class="kpi"><span class="label">ค้างรับ</span><strong [class.warn]="c.financials.outstanding > 0">{{ c.financials.outstanding | money }}</strong></div>
+      @if (c.retentionPct > 0 || c.financials.retentionHeld > 0) {
+        <div class="kpi">
+          <span class="label">เงินประกันผลงานที่ลูกค้ากันไว้</span>
+          <strong>{{ c.financials.retentionHeld | money }}</strong>
+          @if (c.financials.retentionHeld > 0 && canFinance) {
+            <button mat-button class="mini" (click)="releaseRetention()">บันทึกรับคืน</button>
+          }
+        </div>
+      }
+      @if (c.advancePct > 0) {
+        <div class="kpi"><span class="label">เงินล่วงหน้า {{ c.advancePct }}%</span><strong>{{ c.financials.advanceBilled | money }}</strong><span class="muted small">หักคืนแล้ว {{ c.financials.advanceDeducted | money }}</span></div>
+      }
+    </section>
+
+    <section class="panel panel-pad terms">
+      <div><span class="label">ระยะเวลา</span>{{ c.startDate | thDate }} – {{ c.endDate | thDate }}</div>
+      <div><span class="label">VAT</span>{{ c.vatEnabled ? c.vatPct + '%' : 'ไม่คิด' }}</div>
+      <div><span class="label">หัก ณ ที่จ่าย</span>{{ c.whtPct }}%</div>
+      <div><span class="label">เงินประกันผลงาน</span>{{ c.retentionPct }}% ต่องวด</div>
+      <div><span class="label">ค่าปรับ</span>{{ c.penaltyPerDay ? (c.penaltyPerDay | money) + ' บาท/วัน' : '–' }}</div>
+      <div><span class="label">รับประกัน</span>{{ c.warrantyMonths ? c.warrantyMonths + ' เดือน' : '–' }}</div>
+    </section>
+
+    <!-- งวดงาน -->
+    <section class="panel">
+      <div class="sec-head">
+        <h2>งวดงาน</h2>
+        <span class="grow"></span>
+        @if (!editingMs() && c.canEdit && c.status !== 'completed') {
+          <button mat-button (click)="startEditMs()"><mat-icon>edit</mat-icon> แก้งวดงาน</button>
+        }
+        @if (canFinance && c.status === 'active') {
+          @if (c.advancePct > 0 && c.financials.advanceBilled === 0) {
+            <button mat-stroked-button (click)="invoice(true)"><mat-icon>savings</mat-icon> เรียกเงินล่วงหน้า</button>
+          }
+          <mat-select class="dt" [(ngModel)]="docType" aria-label="ประเภทเอกสาร">
+            <mat-option value="invoice">ใบแจ้งหนี้</mat-option>
+            <mat-option value="invoice_tax">ใบแจ้งหนี้/ใบกำกับภาษี</mat-option>
+          </mat-select>
+          <button mat-flat-button (click)="invoice(false)" [disabled]="!selected().length">
+            <mat-icon>receipt_long</mat-icon> วางบิล {{ selected().length ? selected().length + ' งวด' : '' }}
+          </button>
+        }
+      </div>
+      @if (editingMs()) {
+        <div class="pad">
+          <app-milestone-editor [list]="msDraft" [amount]="c.amount" />
+          <div class="row-end">
+            <button mat-button (click)="editingMs.set(false)">ยกเลิก</button>
+            <button mat-flat-button (click)="saveMs()">บันทึกงวดงาน</button>
+          </div>
+        </div>
+      } @else {
+        <div class="scroll">
+          <table class="t">
+            <thead>
+              <tr>
+                @if (canFinance && c.status === 'active') {
+                  <th class="chk"></th>
+                }
+                <th class="num">งวด</th><th>รายการ</th><th class="num">%</th><th class="num">จำนวนเงิน</th><th>กำหนด</th><th>สถานะ</th><th>เอกสาร</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of c.milestones; track m.id) {
+                <tr>
+                  @if (canFinance && c.status === 'active') {
+                    <td class="chk">
+                      @if (m.status === 'pending' || m.status === 'ready') {
+                        <mat-checkbox [checked]="sel().has(m.id!)" (change)="toggle(m.id!)" [attr.aria-label]="'เลือก ' + m.name" />
+                      }
+                    </td>
+                  }
+                  <td class="num">{{ m.seq }}</td>
+                  <td>
+                    {{ m.name }}
+                    @if (m.changeOrderId) {
+                      <span class="chip">VO</span>
+                    }
+                    @if (m.criteria) {
+                      <div class="muted small">{{ m.criteria }}</div>
+                    }
+                  </td>
+                  <td class="num">{{ m.changeOrderId ? '–' : m.pct }}</td>
+                  <td class="num">{{ m.amount | money }}</td>
+                  <td class="small">{{ m.dueDate | thDate }}</td>
+                  <td><span class="chip" [class]="ms[m.status!].tone">{{ ms[m.status!].label }}</span></td>
+                  <td class="small">
+                    @if (m.invoiceId) {
+                      <a [routerLink]="['/finance/docs', m.invoiceId]">{{ m.invoiceNo }}</a>
+                    }
+                  </td>
+                  <td class="act">
+                    @if (c.canEdit && c.status === 'active') {
+                      @if (m.status === 'pending') {
+                        <button mat-button class="mini" (click)="ready(m, true)">ส่งมอบแล้ว</button>
+                      } @else if (m.status === 'ready') {
+                        <button mat-button class="mini" (click)="ready(m, false)">ยกเลิกส่งมอบ</button>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (Math.abs(c.financials.milestonePctTotal - 100) > 0.01) {
+          <p class="warn-text pad">งวดงานรวม {{ c.financials.milestonePctTotal }}% ต้องเท่ากับ 100% ก่อนเปิดใช้สัญญา</p>
+        }
+      }
+    </section>
+
+    <!-- งานเพิ่ม-ลด -->
+    <section class="panel">
+      <div class="sec-head">
+        <h2>งานเพิ่ม-ลด (VO)</h2>
+        <span class="grow"></span>
+        @if (c.canEdit && (c.status === 'active' || c.status === 'draft')) {
+          <a mat-stroked-button [routerLink]="['/change-orders/new']" [queryParams]="{ contract: c.id }"><mat-icon>add</mat-icon> เพิ่ม VO</a>
+        }
+      </div>
+      <div class="scroll">
+        <table class="t">
+          <thead><tr><th>เลขที่</th><th>หัวข้อ</th><th>วันที่</th><th class="num">มูลค่า (ก่อน VAT)</th><th class="num">ขยายเวลา</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            @for (v of c.changeOrders; track v.id) {
+              <tr class="clickable" [routerLink]="['/change-orders', v.id]" tabindex="0">
+                <td class="no">{{ v.docNo }}</td>
+                <td>{{ v.title }}</td>
+                <td class="small">{{ v.issueDate | thDate }}</td>
+                <td class="num" [class.neg]="v.amount < 0">{{ v.amount | money }}</td>
+                <td class="num">{{ v.daysExtension ? v.daysExtension + ' วัน' : '–' }}</td>
+                <td><span class="chip" [class]="vo[v.status].tone">{{ vo[v.status].label }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="empty muted">ไม่มีงานเพิ่ม-ลด</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- เอกสารการเงิน -->
+    @if (canFinanceRead) {
+      <section class="panel">
+        <div class="sec-head"><h2>เอกสารการเงินของสัญญานี้</h2></div>
+        <div class="scroll">
+          <table class="t">
+            <thead><tr><th>เอกสาร</th><th>เลขที่</th><th>วันที่</th><th>สถานะ</th><th class="num">ยอดรวม</th><th class="num">ค้างชำระ</th></tr></thead>
+            <tbody>
+              @for (d of docs(); track d.id) {
+                <tr class="clickable" [routerLink]="['/finance/docs', d.id]" tabindex="0">
+                  <td class="small">{{ dt[d.docType].short }}</td>
+                  <td class="no">{{ d.docNo }}</td>
+                  <td class="small">{{ d.docDate | thDate }}</td>
+                  <td><span class="chip" [class]="ds[d.status].tone">{{ ds[d.status].label }}</span></td>
+                  <td class="num">{{ d.totalAmount | money }}</td>
+                  <td class="num" [class.late]="d.overdue">{{ d.outstanding === null ? '' : (d.outstanding | money) }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="empty muted">ยังไม่มีเอกสาร</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (c.terms) {
+      <section class="panel panel-pad">
+        <h2>เงื่อนไขสัญญา</h2>
+        <p class="pre">{{ c.terms }}</p>
+      </section>
+    }
+  </div>
+}

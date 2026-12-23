@@ -1,0 +1,27 @@
+<div class="frame">
+  <section class="blueprint" aria-hidden="true">
+    <div class="sheet">
+      <p class="project">KTT ระบบหลังบ้านงานรับเหมาก่อสร้าง</p>
+      <div class="headline">
+        <div class="dim">
+          <span class="dim-text">4,500</span>
+        </div>
+        <p class="title">ถอดแบบ คิดราคา<br />ออกใบเสนอราคา<br />จบในระบบเดียว</p>
+      </div>
+      <dl class="titleblock">
+        <div><dt>แบบเลขที่</dt><dd>A-101</dd></div>
+        <div><dt>มาตราส่วน</dt><dd>1:100</dd></div>
+        <div><dt>หน่วย</dt><dd>มม.</dd></div>
+      </dl>
+    </div>
+  </section>
+  <section class="form-side">
+    <div class="form-box">
+      <h1>{{ heading() }}</h1>
+      @if (subheading()) {
+        <p class="sub">{{ subheading() }}</p>
+      }
+      <ng-content />
+    </div>
+  </section>
+</div>
