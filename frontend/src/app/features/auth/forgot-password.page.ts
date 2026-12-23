@@ -12,33 +12,7 @@ import { AuthFrame } from './auth-frame';
   selector: 'app-forgot-password-page',
   imports: [AuthFrame, ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule],
   styleUrl: './auth.scss',
-  template: `
-    <app-auth-frame heading="ลืมรหัสผ่าน" subheading="กรอกอีเมลที่ใช้เข้าสู่ระบบ เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้">
-      @if (sent()) {
-        <div class="alert ok" role="status">
-          ถ้าอีเมลนี้มีบัญชีอยู่ในระบบ ลิงก์ตั้งรหัสผ่านใหม่จะถูกส่งไปภายในไม่กี่นาที ลิงก์ใช้ได้ 30 นาที
-        </div>
-        <a mat-stroked-button routerLink="/login">กลับไปหน้าเข้าสู่ระบบ</a>
-      } @else {
-        @if (error()) {
-          <div class="alert error" role="alert">{{ error() }}</div>
-        }
-        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <mat-form-field class="w-full">
-            <mat-label>อีเมล</mat-label>
-            <input matInput type="email" formControlName="email" autocomplete="email" autofocus />
-            @if (form.controls.email.invalid) {
-              <mat-error>กรุณากรอกอีเมลให้ถูกต้อง</mat-error>
-            }
-          </mat-form-field>
-          <button mat-flat-button class="btn-primary submit" type="submit" [disabled]="busy()">ส่งลิงก์ตั้งรหัสผ่าน</button>
-          <div class="row-between mt">
-            <a routerLink="/login">กลับไปหน้าเข้าสู่ระบบ</a>
-          </div>
-        </form>
-      }
-    </app-auth-frame>
-  `,
+  templateUrl: './forgot-password.page.html',
 })
 export class ForgotPasswordPage {
   private readonly auth = inject(AuthService);

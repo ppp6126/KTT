@@ -1,0 +1,27 @@
+<h2 mat-dialog-title>นัดหมายเข้าซ่อม {{ t.docNo }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <mat-form-field class="full">
+    <mat-label>ผู้รับผิดชอบ / ช่าง</mat-label>
+    <mat-select [(ngModel)]="assigneeId">
+      <mat-option [value]="null">– ยังไม่ระบุ –</mat-option>
+      @for (u of users(); track u.id) {
+        <mat-option [value]="u.id">{{ u.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field class="full">
+    <mat-label>วันเวลานัด</mat-label>
+    <input matInput type="datetime-local" [(ngModel)]="at" />
+  </mat-form-field>
+  <mat-form-field class="full">
+    <mat-label>บันทึก (เช่น ลูกค้าสะดวกช่วงเช้า)</mat-label>
+    <input matInput [(ngModel)]="note" />
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || (!assigneeId && !at)">บันทึกนัด</button>
+</mat-dialog-actions>

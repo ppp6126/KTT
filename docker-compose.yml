@@ -1,4 +1,4 @@
-# สำหรับพัฒนาในเครื่อง: PostgreSQL + Mailpit (ดูอีเมลที่ระบบส่งที่ http://localhost:8025)
+# สำหรับพัฒนาในเครื่องเท่านั้น ห้ามใช้ใน production (รหัสผ่าน ktt/ktt): PostgreSQL + Mailpit (ดูอีเมลที่ระบบส่งที่ http://localhost:8025)
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ktt
       TZ: Asia/Bangkok
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - ktt-pg:/var/lib/postgresql/data
     healthcheck:
@@ -19,8 +19,8 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
 volumes:
   ktt-pg:

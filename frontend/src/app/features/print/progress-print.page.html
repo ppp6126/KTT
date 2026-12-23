@@ -1,0 +1,136 @@
+<app-print-toolbar [title]="'รายงานความคืบหน้า ' + (r()?.project?.code ?? '')" (closed)="close()">
+  <label class="range">ตั้งแต่ <input type="date" [(ngModel)]="from" (change)="load()" /></label>
+  <label class="range">ถึง <input type="date" [(ngModel)]="to" (change)="load()" /></label>
+  <label class="range"><input type="checkbox" [(ngModel)]="showMoney" /> แสดงข้อมูลการเงิน</label>
+</app-print-toolbar>
+
+@if (r(); as r) {
+  @let c = store.header()?.company;
+  @let p = r.project;
+  <div class="sheet">
+    <header class="hdr">
+      <div class="logo">
+        @if (store.logo()) {
+          <img [src]="store.logo()" alt="โลโก้บริษัท" />
+        }
+      </div>
+      <div>
+        <div class="co">{{ c?.nameTh }}</div>
+        <h1>รายงานความคืบหน้าโครงการ</h1>
+        <div>ช่วงวันที่ {{ long(r.periodFrom) }} ถึง {{ long(r.periodTo) }}</div>
+      </div>
+    </header>
+
+    <table class="info">
+      <tr><th>โครงการ</th><td>{{ p.code }} {{ p.name }}</td><th>ผู้ว่าจ้าง</th><td>{{ p.customerName }}</td></tr>
+      <tr><th>สถานที่</th><td colspan="3">{{ p.siteAddress || '-' }}</td></tr>
+      <tr><th>ระยะเวลาตามแผน</th><td>{{ short(p.plannedStart) }} – {{ short(p.plannedEnd) }}</td><th>ผู้ควบคุมงาน</th><td>{{ p.managerName || '-' }}</td></tr>
+      @if (showMoney && p.contract; as k) {
+        <tr><th>มูลค่าสัญญา (ก่อน VAT)</th><td>{{ money(k.revisedAmount) }} บาท</td><th>วางบิลแล้ว</th><td>{{ money(k.billedAmount) }} บาท</td></tr>
+      }
+    </table>
+
+    <section class="kpi">
+      <div class="box">
+        <div class="lbl">ความคืบหน้าจริง</div>
+        <div class="big">{{ r.schedule.actualPct }}%</div>
+      </div>
+      <div class="box">
+        <div class="lbl">ตามแผน ณ {{ short(r.schedule.asOf) }}</div>
+        <div class="big">{{ r.schedule.plannedPct }}%</div>
+      </div>
+      <div class="box">
+        <div class="lbl">{{ r.schedule.variancePct >= 0 ? 'เร็วกว่าแผน' : 'ช้ากว่าแผน' }}</div>
+        <div class="big" [class.bad]="r.schedule.variancePct < 0">{{ abs(r.schedule.variancePct) }}%</div>
+      </div>
+      <div class="box">
+        <div class="lbl">แรงงานในช่วงนี้</div>
+        <div class="big">{{ r.manDays }} <small>คน-วัน</small></div>
+        <div class="lbl">ฝนตก {{ r.rainDays }} วัน</div>
+      </div>
+    </section>
+
+    <h2>S-Curve</h2>
+    <app-s-curve [points]="r.schedule.curve" [today]="r.schedule.asOf" />
+
+    <h2>ความคืบหน้าตามหมวดงาน</h2>
+    <table class="doc">
+      <thead><tr><th>หมวดงาน</th><th style="width: 14%">สัดส่วนงาน</th><th style="width: 14%">แผน</th><th style="width: 14%">จริง</th><th style="width: 26%"></th></tr></thead>
+      <tbody>
+        @for (cat of r.schedule.categories; track cat.taskId) {
+          <tr>
+            <td>{{ cat.name }}</td>
+            <td class="num">{{ cat.weightPct }}%</td>
+            <td class="num">{{ cat.plannedPct }}%</td>
+            <td class="num">{{ cat.actualPct }}%</td>
+            <td><app-progress-bar [actual]="cat.actualPct" [planned]="cat.plannedPct" /></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <h2>งานที่ดำเนินการ</h2>
+    <table class="doc">
+      <thead><tr><th style="width: 14%">วันที่</th><th style="width: 10%">อากาศ</th><th style="width: 8%">คนงาน</th><th>รายละเอียด</th></tr></thead>
+      <tbody>
+        @for (d of r.reports; track d.id) {
+          <tr>
+            <td>{{ short(d.reportDate) }}</td>
+            <td>{{ d.weatherAm ? w[d.weatherAm].label : '' }}</td>
+            <td class="num">{{ d.workersTotal }}</td>
+            <td class="pre">{{ d.summary }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="center">ไม่มีรายงานในช่วงนี้</td></tr>
+        }
+      </tbody>
+    </table>
+
+    @if (r.nextPlan) {
+      <h2>แผนงานถัดไป</h2>
+      <p class="pre">{{ r.nextPlan }}</p>
+    }
+
+    @if (r.openIssues.length) {
+      <h2>ปัญหาและความเสี่ยงที่ติดตามอยู่</h2>
+      <table class="doc">
+        <thead><tr><th>เรื่อง</th><th style="width: 14%">ระดับ</th><th style="width: 14%">สถานะ</th><th style="width: 30%">การแก้ไข</th></tr></thead>
+        <tbody>
+          @for (i of r.openIssues; track i.id) {
+            <tr>
+              <td>{{ i.kind === 'risk' ? '(ความเสี่ยง) ' : '' }}{{ i.title }}</td>
+              <td>{{ sev[i.severity].label }}</td>
+              <td>{{ ist[i.status].label }}</td>
+              <td>{{ i.resolution || '-' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (photos().length) {
+      <h2>ภาพถ่ายหน้างาน</h2>
+      <div class="photos">
+        @for (ph of photos(); track ph.id) {
+          <figure>
+            <img [src]="ph.url" [alt]="ph.name" />
+            <figcaption>{{ short(ph.date) }}</figcaption>
+          </figure>
+        }
+      </div>
+    }
+
+    <section class="signs">
+      <div>
+        <div class="space"></div>
+        <div>( {{ p.managerName || '........................................' }} )</div>
+        <div>ผู้จัดการโครงการ</div>
+      </div>
+      <div>
+        <div class="space"></div>
+        <div>( ........................................ )</div>
+        <div>ผู้ว่าจ้าง / ผู้ควบคุมงาน รับทราบ</div>
+      </div>
+    </section>
+  </div>
+}

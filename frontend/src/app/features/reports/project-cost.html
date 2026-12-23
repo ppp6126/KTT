@@ -1,0 +1,104 @@
+@if (c(); as c) {
+  <div class="kpis">
+    <div class="kpi"><span class="label">มูลค่าสัญญา (รวมงานเพิ่ม-ลด)</span><strong>{{ c.revenue | money }}</strong></div>
+    <div class="kpi"><span class="label">งบต้นทุน (BOQ)</span><strong>{{ c.budget | money }}</strong></div>
+    <div class="kpi"><span class="label">ต้นทุนจริง</span><strong>{{ c.actualCost | money }}</strong><span class="sub">{{ c.budgetUsedPct === null ? '' : 'ใช้งบไป ' + c.budgetUsedPct + '% · ผลงาน ' + c.progressPct + '%' }}</span></div>
+    <div class="kpi"><span class="label">ภาระผูกพัน (สั่งแล้วยังไม่รับ)</span><strong>{{ c.committed | money }}</strong></div>
+    <div class="kpi"><span class="label">ประมาณการต้นทุนเมื่อจบ</span><strong>{{ c.forecastCost | money }}</strong></div>
+    <div class="kpi">
+      <span class="label">กำไรขั้นต้นคาดการณ์</span>
+      <strong [class.bad]="c.grossProfit < 0">{{ c.grossProfit | money }}</strong>
+      <span class="sub">{{ c.marginPct === null ? '' : c.marginPct + '% ของมูลค่าสัญญา' }}</span>
+    </div>
+  </div>
+  @if (c.budgetUsedPct !== null && c.budgetUsedPct > c.progressPct + 10) {
+    <p class="notice warn">ใช้งบไปแล้ว {{ c.budgetUsedPct }}% แต่ผลงานเพิ่ง {{ c.progressPct }}% ต้นทุนอาจบานปลาย ตรวจสอบรายการวัสดุที่ใช้เกิน BOQ ด้านล่าง</p>
+  }
+
+  <div class="two">
+    <section class="panel">
+      <div class="sec-head"><h2>ต้นทุนตามหมวด</h2></div>
+      <table class="grid compact">
+        <thead><tr><th>หมวด</th><th class="num">ต้นทุนจริง</th><th class="num">ผูกพัน</th><th class="num">รวม</th></tr></thead>
+        <tbody>
+          @for (l of c.lines; track l.category) {
+            <tr><td>{{ l.label }}</td><td class="num">{{ l.actual | money }}</td><td class="num">{{ l.committed | money }}</td><td class="num">{{ l.actual + l.committed | money }}</td></tr>
+          }
+        </tbody>
+        <tfoot><tr><td>รวม</td><td class="num">{{ c.actualCost | money }}</td><td class="num">{{ c.committed | money }}</td><td class="num">{{ c.actualCost + c.committed | money }}</td></tr></tfoot>
+      </table>
+    </section>
+
+    <section class="panel">
+      <div class="sec-head"><h2>ต้นทุนรายเดือน</h2></div>
+      @if (bars().length) {
+        <div class="legend" aria-hidden="true">
+          @for (s of series; track s.key) {
+            <span><i [style.background]="s.color"></i>{{ s.label }}</span>
+          }
+        </div>
+        <div class="chart" role="img" [attr.aria-label]="chartLabel()">
+          <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" class="svg">
+            @for (t of ticks(); track t.v) {
+              <line [attr.x1]="PADL" [attr.x2]="W" [attr.y1]="t.y" [attr.y2]="t.y" class="gridline" />
+              <text [attr.x]="PADL - 6" [attr.y]="t.y + 4" class="axis" text-anchor="end">{{ t.label }}</text>
+            }
+            @for (b of bars(); track b.month; let i = $index) {
+              <g (mouseenter)="hover.set(i)" (mouseleave)="hover.set(null)">
+                <rect [attr.x]="b.x - 4" y="0" [attr.width]="b.w + 8" [attr.height]="H - PADB" fill="transparent" />
+                @for (s of b.segs; track s.key) {
+                  <path [attr.d]="s.d" [attr.fill]="s.color" />
+                }
+                <text [attr.x]="b.x + b.w / 2" [attr.y]="H - PADB + 16" class="axis" text-anchor="middle">{{ b.label }}</text>
+              </g>
+            }
+          </svg>
+          @if (hover() !== null) {
+            @let b = bars()[hover()!];
+            <div class="tip" [style.left.%]="((b.x + b.w / 2) / W) * 100">
+              <b>{{ b.label }}</b>
+              @for (s of series; track s.key) {
+                <div><i [style.background]="s.color"></i>{{ s.label }} <span>{{ b.values[s.key] | money }}</span></div>
+              }
+              <div class="tot">รวม <span>{{ b.total | money }}</span></div>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="empty muted">ยังไม่มีต้นทุน</p>
+      }
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="sec-head">
+      <h2>วัสดุ: BOQ เทียบกับที่ใช้จริง</h2>
+      <span class="grow"></span>
+      <mat-button-toggle-group [ngModel]="usageFilter()" (ngModelChange)="usageFilter.set($event)" hideSingleSelectionIndicator aria-label="กรอง">
+        <mat-button-toggle value="all">ทั้งหมด</mat-button-toggle>
+        <mat-button-toggle value="over">ใช้เกิน BOQ</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <div class="scroll">
+      <table class="grid">
+        <thead><tr><th>รหัส</th><th>วัสดุ</th><th class="num">ตาม BOQ</th><th class="num">ใช้จริง</th><th class="num">ส่วนต่าง</th><th class="num">ใช้ไป</th><th class="num">ต้นทุน BOQ</th><th class="num">ต้นทุนจริง</th></tr></thead>
+        <tbody>
+          @for (u of shownUsage(); track u.materialId) {
+            <tr>
+              <td class="small">{{ u.code }}</td>
+              <td>{{ u.name }}</td>
+              <td class="num">{{ u.boqQty | qty }} {{ u.unit }}</td>
+              <td class="num">{{ u.usedQty | qty }}</td>
+              <td class="num" [class.bad]="u.variance < 0">{{ u.variance | qty }}</td>
+              <td class="num" [class.bad]="(u.usedPct ?? 0) > 100">{{ u.usedPct === null ? 'นอก BOQ' : u.usedPct + '%' }}</td>
+              <td class="num">{{ u.boqCost | money }}</td>
+              <td class="num">{{ u.usedCost | money }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty muted">ไม่มีรายการ</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

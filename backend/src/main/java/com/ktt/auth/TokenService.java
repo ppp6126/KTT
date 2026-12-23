@@ -56,14 +56,22 @@ public class TokenService {
         return user.role.permissionCodes();
     }
 
-    /** token แบบจำกัด: ต้องเปลี่ยนรหัสผ่านก่อน หรือ บทบาทนี้บังคับ 2FA แต่ยังไม่ได้ตั้ง */
+    /** token แบบจำกัด: ต้องเปลี่ยนรหัสผ่านก่อน หรือ ผู้ใช้นี้ต้องใช้ 2FA แต่ยังไม่ได้ตั้ง */
     public String restrictionFor(User user) {
         if (user.mustChangePassword) {
             return TokenClaims.RESTRICT_PASSWORD_CHANGE;
         }
-        if (!user.mfaEnabled && settings.mfaRequiredRoles().contains(user.role.code)) {
+        if (!user.mfaEnabled && mfaRequired(user)) {
             return TokenClaims.RESTRICT_MFA_SETUP;
         }
         return null;
+    }
+
+    /**
+     * ผู้ใช้นี้ต้องใช้ 2FA หรือไม่: บทบาทอยู่ในค่าตั้ง auth.mfa_required_roles หรือมีสิทธิ์ผู้ดูแล/อนุมัติเงิน (ดู MfaPolicy).
+     * ใช้ร่วมกับ MfaService.disable เพื่อให้กฎเดียวกันทั้งตอนบังคับตั้งและตอนห้ามปิด
+     */
+    public boolean mfaRequired(User user) {
+        return MfaPolicy.required(user.role.code, effectivePermissions(user), settings.mfaRequiredRoles());
     }
 }

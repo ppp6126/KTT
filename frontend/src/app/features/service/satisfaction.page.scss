@@ -1,0 +1,11 @@
+.kpi .sub { color: var(--ktt-steel); font-size: 0.78rem; }
+.two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 960px) { .two { grid-template-columns: 1fr; } }
+.two .panel { margin: 0; }
+.grid.compact { min-width: 0; }
+h2 { margin: 0 0 10px; }
+.bar-row { display: grid; grid-template-columns: 150px 1fr 40px; gap: 10px; align-items: center; padding: 6px 0; }
+.track { height: 10px; background: #eef0ef; border-radius: 4px; overflow: hidden; }
+.fill { display: block; height: 100%; background: #2a78d6; border-radius: 0 4px 4px 0; }
+.val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.comment { max-width: 320px; }

@@ -1,0 +1,73 @@
+<h2 mat-dialog-title>{{ t ? 'แก้ไขงานแจ้งซ่อม ' + t.docNo : 'รับแจ้งซ่อม' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid2">
+    <mat-form-field class="span">
+      <mat-label>โครงการที่ส่งมอบแล้ว</mat-label>
+      <mat-select [(ngModel)]="m.projectId" (selectionChange)="onProject()">
+        <mat-option [value]="null">– ไม่ใช่งานของเรา / งานซ่อมทั่วไป –</mat-option>
+        @for (p of projects(); track p.id) {
+          <mat-option [value]="p.id">{{ p.code }} {{ p.name }} ({{ p.customerName }})</mat-option>
+        }
+      </mat-select>
+      <mat-hint>เลือกโครงการเพื่อตรวจระยะรับประกันให้อัตโนมัติ</mat-hint>
+    </mat-form-field>
+    @if (!m.projectId) {
+      <div class="span picker"><app-customer-picker [(customerId)]="m.customerId" [initialName]="t?.customerName ?? null" [required]="true" /></div>
+    }
+    <mat-form-field class="span">
+      <mat-label>เรื่องที่แจ้ง</mat-label>
+      <input matInput [(ngModel)]="m.title" required placeholder="เช่น น้ำซึมฝ้าห้องน้ำชั้น 2" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>หมวด</mat-label>
+      <mat-select [(ngModel)]="m.category">
+        @for (c of categories; track c[0]) {
+          <mat-option [value]="c[0]">{{ c[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ความเร่งด่วน</mat-label>
+      <mat-select [(ngModel)]="m.priority">
+        @for (c of priorities; track c[0]) {
+          <mat-option [value]="c[0]">{{ c[1].label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>แจ้งทาง</mat-label>
+      <mat-select [(ngModel)]="m.channel">
+        @for (c of channels; track c[0]) {
+          <mat-option [value]="c[0]">{{ c[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันเวลาที่แจ้ง</mat-label>
+      <input matInput type="datetime-local" [(ngModel)]="reportedAt" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ผู้แจ้ง</mat-label>
+      <input matInput [(ngModel)]="m.reporterName" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เบอร์ติดต่อ</mat-label>
+      <input matInput type="tel" [(ngModel)]="m.reporterPhone" />
+    </mat-form-field>
+    <mat-form-field class="span">
+      <mat-label>รายละเอียด</mat-label>
+      <textarea matInput rows="3" [(ngModel)]="m.description"></textarea>
+    </mat-form-field>
+    <mat-form-field class="span">
+      <mat-label>สถานที่ (เว้นว่างใช้ที่อยู่ไซต์งาน)</mat-label>
+      <input matInput [(ngModel)]="m.siteAddress" />
+    </mat-form-field>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title || (!m.projectId && !m.customerId)">บันทึก</button>
+</mat-dialog-actions>

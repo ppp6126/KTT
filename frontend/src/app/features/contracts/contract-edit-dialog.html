@@ -1,0 +1,90 @@
+<h2 mat-dialog-title>แก้ไขสัญญา {{ c.docNo }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  @if (!draft) {
+    <p class="muted">สัญญามีผลแล้ว แก้มูลค่าและเงื่อนไขการเงินไม่ได้ ให้ทำเป็นงานเพิ่ม-ลด (VO)</p>
+  }
+  <mat-form-field class="full">
+    <mat-label>ชื่อสัญญา / งาน</mat-label>
+    <input matInput [(ngModel)]="m.title" required />
+  </mat-form-field>
+  <div class="grid">
+    <mat-form-field style="grid-column: span 2">
+      <mat-label>ผู้ว่าจ้าง</mat-label>
+      <input matInput [(ngModel)]="m.customerName" required />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เลขผู้เสียภาษี</mat-label>
+      <input matInput [(ngModel)]="m.customerTaxId" maxlength="13" />
+    </mat-form-field>
+  </div>
+  <mat-form-field class="full">
+    <mat-label>ที่อยู่ผู้ว่าจ้าง</mat-label>
+    <textarea matInput rows="2" [(ngModel)]="m.customerAddress"></textarea>
+  </mat-form-field>
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>วันที่ทำสัญญา</mat-label>
+      <input matInput type="date" [(ngModel)]="m.contractDate" required />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เริ่มงาน</mat-label>
+      <input matInput type="date" [(ngModel)]="m.startDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>สิ้นสุดสัญญา</mat-label>
+      <input matInput type="date" [(ngModel)]="m.endDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>มูลค่าก่อน VAT (บาท)</mat-label>
+      <input matInput type="number" min="0" [(ngModel)]="m.amount" [disabled]="!draft" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>VAT %</mat-label>
+      <input matInput type="number" min="0" max="20" [(ngModel)]="m.vatPct" [disabled]="!draft || !m.vatEnabled" />
+    </mat-form-field>
+    <div class="chk"><mat-checkbox [(ngModel)]="m.vatEnabled" [disabled]="!draft">คิด VAT</mat-checkbox></div>
+    <mat-form-field>
+      <mat-label>เงินล่วงหน้า %</mat-label>
+      <input matInput type="number" min="0" max="100" [(ngModel)]="m.advancePct" [disabled]="!draft" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>เงินประกันผลงาน %</mat-label>
+      <input matInput type="number" min="0" max="100" [(ngModel)]="m.retentionPct" [disabled]="!draft" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>หัก ณ ที่จ่าย</mat-label>
+      <mat-select [(ngModel)]="m.whtPct">
+        @for (w of [0, 1, 2, 3, 5]; track w) {
+          <mat-option [value]="w">{{ w }}%</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>ค่าปรับรายวัน (บาท)</mat-label>
+      <input matInput type="number" min="0" [(ngModel)]="m.penaltyPerDay" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>รับประกันผลงาน (เดือน)</mat-label>
+      <input matInput type="number" min="0" max="240" [(ngModel)]="m.warrantyMonths" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันที่ลงนาม</mat-label>
+      <input matInput type="date" [(ngModel)]="m.signedAt" />
+    </mat-form-field>
+  </div>
+  <mat-form-field class="full">
+    <mat-label>เงื่อนไขสัญญา</mat-label>
+    <textarea matInput rows="5" [(ngModel)]="m.terms"></textarea>
+  </mat-form-field>
+  <mat-form-field class="full">
+    <mat-label>หมายเหตุภายใน</mat-label>
+    <textarea matInput rows="2" [(ngModel)]="m.notes"></textarea>
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy()">บันทึก</button>
+</mat-dialog-actions>

@@ -1,0 +1,82 @@
+<div class="page wide">
+  <div class="page-head">
+    <div>
+      <h1>ใบอนุญาตและเอกสารที่มีวันหมดอายุ</h1>
+      <p>ใบอนุญาตก่อสร้าง ใบอนุญาตบริษัท ประกันภัย ภาษีรถ ใบตรวจเครื่องจักร ระบบแจ้งเตือนทุกเช้า 08:00 ก่อนหมดอายุ</p>
+    </div>
+    @if (canWrite) {
+      <button mat-flat-button class="btn-primary" (click)="edit(null)"><mat-icon>add</mat-icon> เพิ่มเอกสาร</button>
+    }
+  </div>
+
+  <div class="kpis">
+    <button class="kpi link" (click)="setFilter('expired')"><span class="label">หมดอายุแล้ว</span><strong class="bad">{{ counts().expired }}</strong></button>
+    <button class="kpi link" (click)="setFilter('soon')"><span class="label">ใกล้หมดอายุ</span><strong class="warn-text">{{ counts().soon }}</strong></button>
+    <button class="kpi link" (click)="setFilter('all')"><span class="label">ใช้งานอยู่ทั้งหมด</span><strong>{{ counts().all }}</strong></button>
+  </div>
+
+  <div class="panel">
+    <div class="filters">
+      <mat-button-toggle-group [ngModel]="filter()" (ngModelChange)="setFilter($event)" hideSingleSelectionIndicator aria-label="กรอง">
+        <mat-button-toggle value="all">ใช้งานอยู่</mat-button-toggle>
+        <mat-button-toggle value="soon">ใกล้หมดอายุ</mat-button-toggle>
+        <mat-button-toggle value="expired">หมดอายุ</mat-button-toggle>
+        <mat-button-toggle value="history">ประวัติ</mat-button-toggle>
+      </mat-button-toggle-group>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>ประเภท</mat-label>
+        <mat-select [(ngModel)]="kind" (selectionChange)="load()">
+          <mat-option value="">ทั้งหมด</mat-option>
+          @for (k of kinds; track k[0]) {
+            <mat-option [value]="k[0]">{{ k[1] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="search" subscriptSizing="dynamic">
+        <mat-label>ค้นหาชื่อ เลขที่ หรือผู้ออก</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [(ngModel)]="q" (keyup.enter)="load()" (blur)="load()" />
+      </mat-form-field>
+    </div>
+    <div class="table-scroll">
+      <table class="grid">
+        <thead><tr><th>เอกสาร</th><th>ประเภท</th><th>ของ</th><th>เลขที่</th><th>หมดอายุ</th><th class="num">เหลือ</th><th>สถานะ</th><th>ผู้รับผิดชอบ</th><th>สำเนา</th><th></th></tr></thead>
+        <tbody>
+          @for (p of rows(); track p.id) {
+            <tr>
+              <td><b>{{ p.name }}</b><div class="small muted">{{ p.issuer }}</div></td>
+              <td class="small">{{ kindLabel[p.kind] }}</td>
+              <td class="small">{{ p.projectCode || 'บริษัท' }}</td>
+              <td class="small">{{ p.number || '–' }}</td>
+              <td class="small">{{ p.expiryDate ? (p.expiryDate | thDate) : '–' }}</td>
+              <td class="num" [class.bad]="(p.daysLeft ?? 1) < 0" [class.warn-text]="p.state === 'soon'">
+                {{ p.daysLeft === null ? '–' : p.daysLeft < 0 ? 'เกิน ' + -p.daysLeft + ' วัน' : p.daysLeft + ' วัน' }}
+              </td>
+              <td><span class="chip" [class]="st[p.state].tone">{{ st[p.state].label }}{{ p.status === 'renewing' ? ' (กำลังต่ออายุ)' : '' }}</span></td>
+              <td class="small">{{ p.ownerName || '–' }}</td>
+              <td class="small">{{ p.attachmentCount ? p.attachmentCount + ' ไฟล์' : '–' }}</td>
+              <td class="nowrap">
+                @if (canWrite && (p.status === 'active' || p.status === 'renewing')) {
+                  <button mat-button (click)="renew(p)">ต่ออายุ</button>
+                  <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="เพิ่มเติม"><mat-icon>more_vert</mat-icon></button>
+                  <mat-menu #menu="matMenu">
+                    <button mat-menu-item (click)="edit(p)"><mat-icon>edit</mat-icon>แก้ไข / แนบสำเนา</button>
+                    @if (p.status === 'active') {
+                      <button mat-menu-item (click)="setStatus(p, 'renewing')"><mat-icon>pending</mat-icon>อยู่ระหว่างยื่นต่ออายุ</button>
+                    } @else {
+                      <button mat-menu-item (click)="setStatus(p, 'active')"><mat-icon>undo</mat-icon>ยกเลิกสถานะยื่นต่ออายุ</button>
+                    }
+                    <button mat-menu-item (click)="setStatus(p, 'cancelled')"><mat-icon>block</mat-icon>เลิกใช้ (ไม่ต่ออายุ)</button>
+                    <button mat-menu-item (click)="remove(p)"><mat-icon>delete</mat-icon>ลบ (บันทึกผิด)</button>
+                  </mat-menu>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="10" class="empty muted">ไม่มีเอกสาร</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

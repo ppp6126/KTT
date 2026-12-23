@@ -1,0 +1,9 @@
+.content { width: min(640px, 86vw); }
+.full { display: block; width: 100%; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+.sub { margin: 8px 0 0; }
+.hint { margin: 2px 0 8px; font-size: 0.85rem; }
+.member { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.notes { margin-top: 12px; }
+.err { color: var(--ktt-danger); margin: 0 0 12px; }

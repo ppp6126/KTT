@@ -1,0 +1,73 @@
+<h2 mat-dialog-title>{{ data.item ? 'บันทึกความปลอดภัย' : 'เพิ่มบันทึกความปลอดภัย' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>ประเภท</mat-label>
+      <mat-select [(ngModel)]="m.kind" [disabled]="!data.canEdit">
+        @for (k of kinds; track k[0]) {
+          <mat-option [value]="k[0]">{{ k[1].label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันที่</mat-label>
+      <input matInput type="date" [(ngModel)]="m.logDate" [disabled]="!data.canEdit" />
+    </mat-form-field>
+  </div>
+  <mat-form-field class="full">
+    <mat-label>หัวข้อ</mat-label>
+    <input matInput [(ngModel)]="m.title" required [disabled]="!data.canEdit" placeholder="เช่น ประชุมก่อนเริ่มงาน เรื่องการทำงานบนที่สูง" />
+  </mat-form-field>
+  <mat-form-field class="full">
+    <mat-label>รายละเอียด</mat-label>
+    <textarea matInput rows="3" [(ngModel)]="m.detail" [disabled]="!data.canEdit"></textarea>
+  </mat-form-field>
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>จำนวนผู้เข้าร่วม/เกี่ยวข้อง</mat-label>
+      <input matInput type="number" min="0" [(ngModel)]="m.peopleCount" [disabled]="!data.canEdit" />
+    </mat-form-field>
+    @if (m.kind === 'incident' || m.kind === 'near_miss') {
+      <mat-form-field>
+        <mat-label>ผู้บาดเจ็บ (คน)</mat-label>
+        <input matInput type="number" min="0" [(ngModel)]="m.injuredCount" [disabled]="!data.canEdit" />
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>ระดับความรุนแรง</mat-label>
+      <mat-select [(ngModel)]="m.severity" [disabled]="!data.canEdit">
+        <mat-option value="low">ต่ำ</mat-option>
+        <mat-option value="medium">ปานกลาง</mat-option>
+        <mat-option value="high">สูง</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>สถานะ</mat-label>
+      <mat-select [(ngModel)]="m.status" [disabled]="!data.canEdit">
+        <mat-option value="open">ยังต้องติดตาม</mat-option>
+        <mat-option value="closed">ปิดเรื่องแล้ว</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <mat-form-field class="full">
+    <mat-label>มาตรการแก้ไข / ป้องกัน</mat-label>
+    <textarea matInput rows="2" [(ngModel)]="m.correctiveAction" [disabled]="!data.canEdit"></textarea>
+  </mat-form-field>
+  @if (data.item) {
+    <h3>รูปและไฟล์</h3>
+    <app-attachment-panel ownerType="safety_log" [ownerId]="data.item.id" [canWrite]="data.canEdit" defaultCategory="site_photo" />
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (data.item && data.canEdit) {
+    <button mat-button (click)="remove()">ลบ</button>
+  }
+  <span style="flex:1"></span>
+  <button mat-button mat-dialog-close>ปิด</button>
+  @if (data.canEdit) {
+    <button mat-flat-button (click)="save()" [disabled]="busy() || !m.title.trim()">บันทึก</button>
+  }
+</mat-dialog-actions>

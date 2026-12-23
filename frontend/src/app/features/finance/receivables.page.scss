@@ -1,0 +1,14 @@
+.wide { max-width: 1240px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { background: var(--ktt-paper); border: 1px solid var(--ktt-line); border-radius: var(--ktt-radius-m); padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; }
+.tile strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.label { color: var(--ktt-steel); font-size: 0.85rem; }
+.grid { width: 100%; min-width: 900px; border-collapse: collapse; }
+.grid th, .grid td { padding: 10px 12px; border-bottom: 1px solid var(--ktt-line); text-align: left; }
+.grid th { background: #f6f7f6; color: var(--ktt-steel); font-weight: 500; white-space: nowrap; }
+.grid .num { text-align: right; }
+tfoot td { font-weight: 600; background: #f6f7f6; }
+.strong { font-weight: 600; }
+.bad { color: var(--ktt-danger); }
+.warn { color: #9a4b05; }
+.empty { text-align: center; padding: 32px; }

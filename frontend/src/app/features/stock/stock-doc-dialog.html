@@ -1,0 +1,73 @@
+<h2 mat-dialog-title>{{ titles[m.kind] }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>ประเภท</mat-label>
+      <mat-select [(ngModel)]="m.kind">
+        @for (k of kinds; track k) {
+          <mat-option [value]="k">{{ titles[k] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>วันที่</mat-label>
+      <input matInput type="date" [(ngModel)]="m.docDate" [max]="today" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ m.kind === 'return' ? 'รับคืนเข้าคลัง' : 'จากคลัง' }}</mat-label>
+      <mat-select [(ngModel)]="m.warehouseId">
+        @for (w of warehouses(); track w.id) {
+          <mat-option [value]="w.id">{{ w.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (m.kind === 'transfer') {
+      <mat-form-field>
+        <mat-label>ไปคลัง</mat-label>
+        <mat-select [(ngModel)]="m.toWarehouseId">
+          @for (w of warehouses(); track w.id) {
+            <mat-option [value]="w.id">{{ w.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (m.kind === 'issue' || m.kind === 'return') {
+      <mat-form-field>
+        <mat-label>โครงการ</mat-label>
+        <mat-select [(ngModel)]="m.projectId">
+          @for (p of projects(); track p.id) {
+            <mat-option [value]="p.id">{{ p.code }} {{ p.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+  <table class="t">
+    <thead><tr><th>วัสดุ</th><th class="num">จำนวน{{ m.kind === 'adjust' ? ' (+/−)' : '' }}</th>@if (m.kind === 'adjust') {<th class="num">ต้นทุน/หน่วย</th>}<th>หมายเหตุ</th><th></th></tr></thead>
+    <tbody>
+      @for (l of lines; track $index; let i = $index) {
+        <tr>
+          <td><app-material-input [(description)]="l.name" [code]="l.code" (picked)="l.materialId = $event.id; l.code = $event.code; l.unit = $event.unit" /></td>
+          <td><input type="number" step="any" [(ngModel)]="l.qty" aria-label="จำนวน" /> <span class="muted">{{ l.unit }}</span></td>
+          @if (m.kind === 'adjust') {
+            <td><input type="number" min="0" step="any" [(ngModel)]="l.unitCost" placeholder="ถัวเฉลี่ย" aria-label="ต้นทุน" /></td>
+          }
+          <td><input [(ngModel)]="l.note" aria-label="หมายเหตุ" /></td>
+          <td><button mat-icon-button (click)="lines.splice(i, 1)" aria-label="ลบ"><mat-icon>close</mat-icon></button></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <button mat-button (click)="add()"><mat-icon>add</mat-icon> เพิ่มรายการ</button>
+  <mat-form-field class="full">
+    <mat-label>หมายเหตุ</mat-label>
+    <input matInput [(ngModel)]="m.notes" />
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy()">บันทึก</button>
+</mat-dialog-actions>

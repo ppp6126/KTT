@@ -1,0 +1,28 @@
+<h2 mat-dialog-title>เลือกจากฐานราคา</h2>
+<mat-dialog-content class="content">
+  <mat-button-toggle-group [(ngModel)]="type" (change)="search$.next()" aria-label="ประเภท">
+    <mat-button-toggle value="material">วัสดุ</mat-button-toggle>
+    <mat-button-toggle value="labor">ค่าแรง</mat-button-toggle>
+    <mat-button-toggle value="equipment">เครื่องจักร</mat-button-toggle>
+  </mat-button-toggle-group>
+  <mat-form-field class="w-full" subscriptSizing="dynamic">
+    <mat-label>ค้นหารหัสหรือชื่อ</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [(ngModel)]="q" (ngModelChange)="search$.next()" cdkFocusInitial />
+  </mat-form-field>
+  <ul class="list">
+    @for (p of items(); track p.id) {
+      <li>
+        <button type="button" (click)="ref.close(p)">
+          <span class="code">{{ p.code }}</span>
+          <span class="name">{{ p.name }}</span>
+          <span class="muted">{{ p.unit }}</span>
+          <span class="num">{{ p.unitCost | money }}</span>
+        </button>
+      </li>
+    } @empty {
+      <li class="muted empty">ไม่พบรายการ</li>
+    }
+  </ul>
+</mat-dialog-content>
+<mat-dialog-actions align="end"><button mat-button mat-dialog-close>ยกเลิก</button></mat-dialog-actions>

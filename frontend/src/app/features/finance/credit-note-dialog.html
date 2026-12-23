@@ -1,0 +1,32 @@
+<h2 mat-dialog-title>ออกใบลดหนี้อ้างอิง {{ d.docNo }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <p class="muted small">ใช้เมื่อมูลค่าตามใบกำกับภาษีเดิมสูงเกินจริง เช่น ลดราคาภายหลัง งานบางส่วนไม่ได้ทำ (ประมวลรัษฎากร มาตรา 86/10)</p>
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>วันที่</mat-label>
+      <input matInput type="date" [(ngModel)]="m.docDate" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>มูลค่าที่ถูกต้อง (ก่อน VAT)</mat-label>
+      <input matInput type="number" min="0" step="0.01" [ngModel]="m.correctAmount" (ngModelChange)="m.correctAmount = $event; v.set(v() + 1)" />
+    </mat-form-field>
+  </div>
+  <div class="sum">
+    <div><span>มูลค่าตามใบกำกับเดิม</span><span>{{ d.taxableAmount | money }}</span></div>
+    <div><span>มูลค่าที่ถูกต้อง</span><span>{{ +m.correctAmount || 0 | money }}</span></div>
+    <div><span>ผลต่าง</span><span>{{ diff() | money }}</span></div>
+    <div><span>ภาษีมูลค่าเพิ่ม {{ d.vatPct }}%</span><span>{{ vat() | money }}</span></div>
+    <div class="strong"><span>รวมลดหนี้</span><span>{{ diff() + vat() | money }}</span></div>
+  </div>
+  <mat-form-field class="full">
+    <mat-label>เหตุผลการลดหนี้</mat-label>
+    <textarea matInput rows="2" [(ngModel)]="m.reason" required></textarea>
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>ยกเลิก</button>
+  <button mat-flat-button (click)="save()" [disabled]="busy() || !m.reason.trim() || diff() <= 0">สร้างใบลดหนี้</button>
+</mat-dialog-actions>

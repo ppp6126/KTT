@@ -1,0 +1,7 @@
+.content { width: min(520px, 90vw); }
+.full { width: 100%; }
+.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.checks { display: flex; gap: 16px; margin-bottom: 8px; }
+.grow { flex: 1; }
+.danger-text { color: var(--ktt-danger); }
+.err { color: var(--ktt-danger); }

@@ -1,0 +1,100 @@
+@if (sc(); as s) {
+  <div class="page wide">
+    <a routerLink="/subcontracts" class="back"><mat-icon>arrow_back</mat-icon> ผู้รับเหมาช่วง</a>
+    <div class="page-head">
+      <div>
+        <h1>{{ s.docNo }} {{ s.title }} <span class="chip" [class]="st[s.status].tone">{{ st[s.status].label }}</span></h1>
+        <p>{{ s.supplierName }} · <a [routerLink]="['/projects', s.projectId]">{{ s.projectCode }} {{ s.projectName }}</a></p>
+      </div>
+      @if (canWrite) {
+        <div class="actions">
+          @if (s.status === 'draft') {
+            <button mat-stroked-button (click)="edit(s)"><mat-icon>edit</mat-icon> แก้ไข</button>
+            <button mat-flat-button class="btn-primary" (click)="setStatus('active')"><mat-icon>play_arrow</mat-icon> เริ่มงาน</button>
+          }
+          @if (s.status === 'active') {
+            <button mat-flat-button class="btn-primary" (click)="claim(s)"><mat-icon>add</mat-icon> เบิกงวด</button>
+          }
+          <button mat-icon-button [matMenuTriggerFor]="more" aria-label="เพิ่มเติม"><mat-icon>more_vert</mat-icon></button>
+          <mat-menu #more="matMenu">
+            @if (s.status === 'active') {
+              <button mat-menu-item (click)="setStatus('completed')"><mat-icon>task_alt</mat-icon>ปิดงาน</button>
+            }
+            @if (s.retentionHeld - s.retentionReleased > 0) {
+              <button mat-menu-item (click)="release(s)"><mat-icon>lock_open</mat-icon>คืนเงินประกันผลงาน</button>
+            }
+            @if (s.status === 'draft' || s.status === 'active') {
+              <button mat-menu-item (click)="setStatus('cancelled')"><mat-icon>block</mat-icon>ยกเลิกสัญญา</button>
+            }
+          </mat-menu>
+        </div>
+      }
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><span class="label">มูลค่าสัญญา</span><strong>{{ s.amount | money }}</strong></div>
+      <div class="kpi"><span class="label">เบิกแล้ว ({{ s.claimedPct }}%)</span><strong>{{ s.claimed | money }}</strong></div>
+      <div class="kpi"><span class="label">คงเหลือ</span><strong>{{ s.amount - s.claimed | money }}</strong></div>
+      <div class="kpi"><span class="label">ประกันผลงานค้างคืน</span><strong>{{ s.retentionHeld - s.retentionReleased | money }}</strong></div>
+      <div class="kpi"><span class="label">จ่ายแล้ว</span><strong>{{ s.paid | money }}</strong></div>
+    </div>
+
+    <section class="panel panel-pad">
+      <div class="facts">
+        <div><span class="label">ระยะเวลา</span>{{ s.startDate | thDate }} – {{ s.endDate | thDate }}</div>
+        <div><span class="label">VAT</span>{{ s.vatEnabled ? s.vatPct + '%' : 'ไม่คิด' }}</div>
+        <div><span class="label">หักประกันผลงาน</span>{{ s.retentionPct }}%</div>
+        <div><span class="label">หัก ณ ที่จ่าย</span>{{ s.whtPct }}%</div>
+        <div><span class="label">เลขผู้เสียภาษี</span>{{ s.supplierTaxId || '–' }}</div>
+        @if (s.scope) {
+          <div class="wide-cell"><span class="label">ขอบเขตงาน</span><span class="pre">{{ s.scope }}</span></div>
+        }
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="sec-head"><h2>งวดเบิก</h2></div>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>งวด</th><th>วันที่</th><th>ผลงาน</th><th class="num">%สะสม</th><th class="num">ยอดเบิก</th><th class="num">หักประกัน</th><th class="num">หัก ณ ที่จ่าย</th><th class="num">สุทธิ</th><th>สถานะ</th><th>ใบตั้งหนี้</th><th></th></tr></thead>
+          <tbody>
+            @for (c of s.claims; track c.id) {
+              <tr>
+                <td>{{ c.claimNo }}</td>
+                <td class="small">{{ c.claimDate | thDate }}</td>
+                <td>{{ c.description }}</td>
+                <td class="num">{{ c.progressPct === null ? '–' : c.progressPct + '%' }}</td>
+                <td class="num">{{ c.amount | money }}</td>
+                <td class="num">{{ c.retention | money }}</td>
+                <td class="num">{{ c.wht | money }}</td>
+                <td class="num">{{ c.net | money }}</td>
+                <td><span class="chip" [class]="cst[c.status].tone">{{ cst[c.status].label }}</span></td>
+                <td class="small">
+                  @if (c.apBillId) {
+                    <a [routerLink]="['/ap/bills', c.apBillId]">{{ c.apBillNo }}</a> {{ c.apBillStatus ? bst[c.apBillStatus].label : '' }}
+                  }
+                </td>
+                <td class="nowrap">
+                  @if (c.status === 'draft' && canWrite) {
+                    <button mat-button (click)="approve(c.id)">ตรวจรับ</button>
+                    <button mat-icon-button (click)="removeClaim(c.id)" aria-label="ลบงวด"><mat-icon>delete</mat-icon></button>
+                  }
+                  @if (c.status === 'approved' && !c.apBillId && canWrite) {
+                    <button mat-button (click)="approve(c.id)">ตั้งหนี้ใหม่</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="11" class="empty muted">ยังไม่มีการเบิกงวด</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel panel-pad">
+      <h2>ไฟล์แนบ</h2>
+      <app-attachment-panel ownerType="subcontract" [ownerId]="s.id" [canWrite]="canWrite" defaultCategory="contract" />
+    </section>
+  </div>
+}

@@ -1,0 +1,14 @@
+.filters { display: flex; gap: 12px; flex-wrap: wrap; padding: 16px; }
+.filters mat-form-field { width: 200px; }
+.filters .search { flex: 1; min-width: 240px; }
+.grid { width: 100%; min-width: 900px; border-collapse: collapse; }
+.grid th, .grid td { padding: 10px 12px; border-bottom: 1px solid var(--ktt-line); text-align: left; vertical-align: middle; }
+.grid th { background: #f6f7f6; color: var(--ktt-steel); font-weight: 500; }
+.grid .num { text-align: right; }
+.grid tr.clickable { cursor: pointer; }
+.grid tr.clickable:hover td { background: #f3f6f8; }
+.prog { width: 220px; }
+.no { white-space: nowrap; font-weight: 600; }
+.name { font-weight: 500; }
+.small { font-size: 0.85rem; }
+.empty { text-align: center; padding: 32px; }

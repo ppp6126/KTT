@@ -1,0 +1,15 @@
+.tab { margin-top: 14px; }
+.nowrap { white-space: nowrap; }
+.hint { padding: 8px 16px 14px; margin: 0; }
+.sheet { width: 100%; min-width: 860px; border-collapse: collapse; }
+.sheet th, .sheet td { padding: 6px 8px; border-bottom: 1px solid var(--ktt-line); text-align: left; }
+.sheet th { background: #f6f7f6; color: var(--ktt-steel); font-weight: 500; }
+.sheet .day { text-align: center; width: 72px; }
+.sheet .weekend { background: #fafaf8; }
+.sheet .locked { background: #eceeed; }
+.sheet select, .sheet input { width: 58px; height: 26px; font: inherit; font-size: 0.85rem; border: 1px solid var(--ktt-line); border-radius: 4px; background: #fff; box-sizing: border-box; }
+.sheet input { margin-top: 3px; text-align: right; padding: 0 4px; }
+.sheet input::placeholder { color: #a7adb0; }
+tr.sub td { background: #fafaf8; }
+.line { display: grid; grid-template-columns: 1fr 180px 120px; gap: 8px; padding: 2px 0; }
+.line b { text-align: right; font-variant-numeric: tabular-nums; }

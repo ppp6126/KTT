@@ -1,0 +1,11 @@
+.content { width: min(760px, 92vw); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+.full { width: 100%; margin-top: 8px; }
+.err { color: var(--ktt-danger); }
+.t { width: 100%; border-collapse: collapse; }
+.t th, .t td { padding: 4px; border-bottom: 1px solid var(--ktt-line); text-align: left; }
+.t th { color: var(--ktt-steel); font-weight: 500; }
+.t input { height: 32px; border: 1px solid var(--ktt-line); border-radius: 4px; font: inherit; padding: 0 6px; width: 100%; box-sizing: border-box; }
+.t input[type='number'] { width: 100px; text-align: right; }
+.num { text-align: right; }

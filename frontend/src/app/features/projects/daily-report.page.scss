@@ -1,0 +1,38 @@
+.narrow { max-width: 760px; }
+.draft { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+.draft-actions { display: flex; gap: 8px; }
+.back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 12px; color: var(--ktt-steel); text-decoration: none; }
+.page-head p .chip { margin-left: 8px; }
+section.panel { margin-bottom: 12px; }
+h2 { margin: 0 0 10px; }
+h3 { margin: 4px 0 2px; font-size: 0.95rem; }
+.full { display: block; width: 100%; }
+.date { width: 200px; }
+.label { display: block; color: var(--ktt-steel); font-size: 0.85rem; margin-bottom: 4px; }
+.weather { display: flex; gap: 20px; flex-wrap: wrap; }
+.sec-title { display: flex; justify-content: space-between; align-items: baseline; }
+.total { font-weight: 600; font-variant-numeric: tabular-nums; }
+.workers { list-style: none; margin: 0; padding: 0; }
+.workers li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #eceeed; }
+.trade { flex: 1; min-width: 0; height: 36px; border: 1px solid transparent; border-radius: 4px; padding: 0 6px; font: inherit; background: transparent; }
+.trade:focus { outline: none; border-color: var(--ktt-ink-2); background: #fff; }
+.stepper { display: flex; align-items: center; gap: 2px; }
+.stepper input { width: 56px; height: 36px; text-align: center; border: 1px solid var(--ktt-line); border-radius: 4px; font: inherit; font-size: 1.05rem; }
+.tasks { list-style: none; padding: 0; margin: 6px 0 14px; }
+.tasks li { padding: 8px 0; border-bottom: 1px solid #eceeed; }
+.tasks li.set .t-name { font-weight: 600; }
+.t-input { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.t-input input[type='range'] { flex: 1; accent-color: var(--ktt-ink-2); }
+.pct { width: 64px; height: 34px; text-align: right; border: 1px solid var(--ktt-line); border-radius: 4px; font: inherit; padding: 0 6px; }
+.small { font-size: 0.85rem; }
+.sticky-actions {
+  position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; align-items: center;
+  padding: 12px 16px; margin: 0 -16px; background: rgb(255 255 255 / 0.96); border-top: 1px solid var(--ktt-line);
+}
+.grow { flex: 1; }
+.sticky-actions button { white-space: nowrap; }
+@media (max-width: 600px) {
+  .sticky-actions button { flex: 1; padding: 0 8px; }
+  .sticky-actions mat-icon { display: none; }
+  .sticky-actions .grow { display: none; }
+}

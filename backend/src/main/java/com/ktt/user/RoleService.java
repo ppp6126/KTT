@@ -3,6 +3,7 @@ package com.ktt.user;
 import com.ktt.audit.AuditService;
 import com.ktt.auth.Permission;
 import com.ktt.auth.Role;
+import com.ktt.auth.TokenService;
 import com.ktt.auth.User;
 import com.ktt.common.ApiException;
 import com.ktt.security.CurrentUser;
@@ -31,6 +32,9 @@ public class RoleService {
 
     @Inject
     CurrentUser currentUser;
+
+    @Inject
+    TokenService tokens;
 
     @Transactional
     public List<PermissionDto> permissions() {
@@ -62,6 +66,7 @@ public class RoleService {
         r.description = req.description();
         r.system = false;
         r.permissions = resolve(req.permissions());
+        requireWithinOwnPermissions(actor(), codes(r.permissions));
         r.createdBy = currentUser.id();
         r.persist();
         audit.log("role", r.id, AuditService.ACTION_CREATE, null, auditView(r));
@@ -74,6 +79,16 @@ public class RoleService {
         if (Role.OWNER.equals(r.code)) {
             throw ApiException.badRequest("owner_role_locked", "บทบาทเจ้าของ/ผู้บริหารมีทุกสิทธิ์เสมอ แก้ไขไม่ได้");
         }
+        User actor = actor();
+        Set<Permission> requested = resolve(req.permissions());
+        // แก้ได้เฉพาะบทบาทที่สิทธิ์ทั้งเดิมและใหม่อยู่ในสิทธิ์ของผู้กระทำ (กันให้สิทธิ์ที่ตัวเองไม่มี)
+        Set<String> touched = new HashSet<>(r.permissionCodes());
+        touched.addAll(codes(requested));
+        requireWithinOwnPermissions(actor, touched);
+        // ห้ามแก้บทบาทที่ตัวเองสังกัด (กันเพิ่มสิทธิ์ให้ตัวเอง)
+        if (actor.role.id.equals(r.id)) {
+            throw ApiException.forbidden("cannot_modify_own_role", "ไม่สามารถแก้ไขบทบาทที่ตัวเองสังกัดอยู่ได้ กรุณาให้ผู้ใช้อื่นแก้ไข");
+        }
         Map<String, Object> before = auditView(r);
         if (!r.system) {
             String code = normalizeCode(req.code());
@@ -85,7 +100,7 @@ public class RoleService {
         }
         r.name = req.name().trim();
         r.description = req.description();
-        r.permissions = resolve(req.permissions());
+        r.permissions = requested;
         var d = audit.diff(before, auditView(r));
         audit.log("role", r.id, AuditService.ACTION_UPDATE, d[0], d[1]);
         return toDto(r);
@@ -104,6 +119,31 @@ public class RoleService {
         r.permissions.clear();
         r.softDelete();
         audit.log("role", r.id, AuditService.ACTION_DELETE, before, null);
+    }
+
+    // ---------------------------------------------------------------- กันยกระดับสิทธิ์ (H1)
+
+    private User actor() {
+        User a = currentUser.id() == null ? null : User.findById(currentUser.id());
+        if (a == null) {
+            throw ApiException.unauthorized("unauthorized", "กรุณาเข้าสู่ระบบ");
+        }
+        return a;
+    }
+
+    /** สร้าง/แก้บทบาทได้เฉพาะสิทธิ์ที่ตัวเองมี (owner มีทุกสิทธิ์) */
+    private void requireWithinOwnPermissions(User actor, Set<String> wanted) {
+        List<String> missing = RoleRules.missingProtected(tokens.effectivePermissions(actor), wanted);
+        if (!missing.isEmpty()) {
+            throw new ApiException(403, "permission_escalation",
+                    "ให้สิทธิ์ที่คุณไม่มีไม่ได้: " + String.join(", ", missing), Map.of("missing", missing));
+        }
+    }
+
+    private static Set<String> codes(Set<Permission> perms) {
+        Set<String> out = new HashSet<>();
+        perms.forEach(p -> out.add(p.code));
+        return out;
     }
 
     private static Set<Permission> resolve(List<String> codes) {

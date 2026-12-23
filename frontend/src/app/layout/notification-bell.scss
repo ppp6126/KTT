@@ -1,0 +1,6 @@
+.head { display: flex; justify-content: space-between; align-items: center; padding: 4px 16px; min-width: 300px; }
+.item { height: auto !important; min-height: 56px; padding-top: 8px !important; padding-bottom: 8px !important; line-height: 1.35; white-space: normal; }
+.item.unread { background: #eef3f6; }
+.t { font-weight: 500; }
+.b, .d { font-size: 0.8rem; color: var(--ktt-steel); }
+.empty { padding: 16px; color: var(--ktt-steel); text-align: center; }

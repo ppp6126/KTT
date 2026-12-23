@@ -9,17 +9,7 @@ import { MfaSetupFlow } from './mfa-setup-flow';
 @Component({
   selector: 'app-setup-mfa-page',
   imports: [AuthFrame, MfaSetupFlow, MatButtonModule],
-  template: `
-    <app-auth-frame
-      heading="ยืนยันตัวตน 2 ขั้นตอน"
-      subheading="บทบาทของคุณเข้าถึงข้อมูลต้นทุนและสิทธิ์ผู้ใช้ จึงต้องใช้รหัสจากโทรศัพท์ทุกครั้งที่เข้าสู่ระบบ"
-    >
-      <app-mfa-setup-flow (done)="router.navigate(['/'])" />
-      <div style="margin-top: 16px">
-        <button mat-button type="button" (click)="auth.logout()">ออกจากระบบ</button>
-      </div>
-    </app-auth-frame>
-  `,
+  templateUrl: './setup-mfa.page.html',
 })
 export class SetupMfaPage {
   readonly auth = inject(AuthService);

@@ -1,0 +1,48 @@
+<h2 mat-dialog-title>{{ data.item ? 'Punch #' + data.item.itemNo : 'เพิ่มรายการแก้ไข' }}</h2>
+<mat-dialog-content class="content">
+  @if (error()) {
+    <p class="err" role="alert">{{ error() }}</p>
+  }
+  <mat-form-field class="full">
+    <mat-label>ตำแหน่ง</mat-label>
+    <input matInput [(ngModel)]="m.location" placeholder="เช่น ห้องนอน 2 ผนังด้านทิศเหนือ" [disabled]="!data.canEdit" />
+  </mat-form-field>
+  <mat-form-field class="full">
+    <mat-label>สิ่งที่ต้องแก้ไข</mat-label>
+    <textarea matInput rows="3" [(ngModel)]="m.description" required [disabled]="!data.canEdit"></textarea>
+  </mat-form-field>
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>ผู้รับผิดชอบ / ช่าง</mat-label>
+      <input matInput [(ngModel)]="m.responsible" [disabled]="!data.canEdit" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>กำหนดเสร็จ</mat-label>
+      <input matInput type="date" [(ngModel)]="m.dueDate" [disabled]="!data.canEdit" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>สถานะ</mat-label>
+      <mat-select [(ngModel)]="m.status" [disabled]="!data.canEdit">
+        @for (s of statuses; track s[0]) {
+          <mat-option [value]="s[0]">{{ s[1].label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  @if (data.item) {
+    <h3>รูปก่อน/หลังแก้ไข</h3>
+    <app-attachment-panel ownerType="punch_item" [ownerId]="data.item.id" [canWrite]="data.canEdit" defaultCategory="before" />
+  } @else {
+    <p class="muted">บันทึกก่อนแล้วจึงแนบรูปได้</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (data.item && data.canEdit) {
+    <button mat-button (click)="remove()">ลบ</button>
+  }
+  <span style="flex:1"></span>
+  <button mat-button mat-dialog-close>ปิด</button>
+  @if (data.canEdit) {
+    <button mat-flat-button (click)="save()" [disabled]="busy() || !m.description.trim()">บันทึก</button>
+  }
+</mat-dialog-actions>

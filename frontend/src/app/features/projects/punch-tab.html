@@ -1,0 +1,28 @@
+<div class="head">
+  <span class="muted small">รายการที่ต้องแก้ก่อนส่งมอบ ช่างแก้เสร็จกด "แก้แล้ว" PM ตรวจรับ</span>
+  <span class="grow"></span>
+  <span class="small">เหลือ {{ openCount() }} / {{ rows().length }} รายการ</span>
+  @if (canEdit()) {
+    <button mat-flat-button (click)="open(null)"><mat-icon>add</mat-icon> เพิ่มรายการ</button>
+  }
+</div>
+<div class="scroll">
+  <table class="t">
+    <thead><tr><th class="num">#</th><th>ตำแหน่ง</th><th>รายละเอียด</th><th>ผู้รับผิดชอบ</th><th>กำหนด</th><th>สถานะ</th><th class="num">รูป</th></tr></thead>
+    <tbody>
+      @for (r of rows(); track r.id) {
+        <tr class="clickable" (click)="open(r)" tabindex="0" (keydown.enter)="open(r)">
+          <td class="num">{{ r.itemNo }}</td>
+          <td class="small">{{ r.location || '–' }}</td>
+          <td class="clip">{{ r.description }}</td>
+          <td class="small">{{ r.responsible || '–' }}</td>
+          <td class="small" [class.late]="r.overdue">{{ r.dueDate | thDate }}</td>
+          <td><span class="chip" [class]="st[r.status].tone">{{ st[r.status].label }}</span></td>
+          <td class="num">{{ r.photos || '' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="empty muted">ยังไม่มีรายการแก้ไข</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
